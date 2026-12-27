@@ -15,7 +15,7 @@ Withdraw underlying tokens by burning LP shares. `RemoveLiquidity` is a **mutati
 |---|---|
 | Uniswap V2 | `RemoveLiquidity().apply(lp, token, user_nm, amount)` |
 | Uniswap V3 | `RemoveLiquidity().apply(lp, token, user_nm, amount, lwr_tick, upr_tick)` |
-| Balancer | `RemoveLiquidity(kind=Proc.REMOVETKN).apply(lp, token_out, user_nm, amount_out)` |
+| Balancer | `RemoveLiquidity(Proc.REMOVETKN).apply(lp, token_out, user_nm, amount_out)` |
 | Stableswap | `RemoveLiquidity().apply(lp, token_out, user_nm, amount_out)` |
 
 ## Common parameters
@@ -51,7 +51,7 @@ out = RemoveLiquidity().apply(lp, eth, "user", 5)
 
 ### Uniswap V3
 
-Same single-token-anchored shape as V2, plus the position's tick range. The dispatcher computes the in-range liquidity to burn from `amount` and the active sqrt-price (`liq = amount * sqrt_P` or `amount / sqrt_P` depending on which side `token` is on), then calls `lp.burn(user_nm, lwr_tick, upr_tick, liq)`.
+Same single-token-anchored shape as V2, plus the position's tick range. The dispatcher computes the liquidity to burn from `amount`, the tick range and the current price, then calls `lp.burn(user_nm, lwr_tick, upr_tick, liq)`. It raises `ValueError` if the position doesn't hold that much liquidity, or holds none of `token` at the current price.
 
 | Parameter | Type | Notes |
 |---|---|---|
@@ -68,7 +68,7 @@ You also receive both tokens at the current sqrt-price ratio for that range (ret
 
 ### Balancer
 
-Single-asset withdrawal is first-class. The constructor `kind` selects mode:
+Single-asset withdrawal is first-class. The first constructor argument, passed by position, selects the mode:
 
 - `Proc.REMOVETKN` *(default)* — pass `amount_out`, the token quantity you want; pool computes the LP-share burn via `lp.exit_swap_extern_amount_out(...)`.
 - `Proc.REMOVESHARES` — pass an LP-share amount to burn; pool computes the resulting token-out via `lp.exit_swap_pool_amount_in(...)`.
@@ -86,12 +86,12 @@ from balancerpy.enums import Proc
 RemoveLiquidity().apply(lp, eth, "user", 1)
 
 # Or burn a known share amount and let the pool compute the ETH-out
-RemoveLiquidity(kind=Proc.REMOVESHARES).apply(lp, eth, "user", 5)
+RemoveLiquidity(Proc.REMOVESHARES).apply(lp, eth, "user", 5)
 ```
 
 ### Stableswap
 
-Single-asset withdrawal is also first-class on Stableswap. There is no `kind` parameter — only token-out-amount mode is exposed. The dispatcher calls `lp.remove_liquidity(amount_out, token_out, user_nm)`.
+Single-asset withdrawal is also first-class on Stableswap. There is no mode argument — only token-out-amount mode is exposed. The dispatcher calls `lp.remove_liquidity(amount_out, token_out, user_nm)`.
 
 | Parameter | Type | Notes |
 |---|---|---|

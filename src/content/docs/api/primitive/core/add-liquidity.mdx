@@ -19,7 +19,7 @@ Contribute liquidity to a pool that already has a price. `AddLiquidity` is a **m
 |---|---|
 | Uniswap V2 | `AddLiquidity().apply(lp, token_in, user_nm, amount_in)` |
 | Uniswap V3 | `AddLiquidity().apply(lp, token_in, user_nm, amount_in, lwr_tick, upr_tick)` |
-| Balancer | `AddLiquidity(kind=Proc.ADDTKN).apply(lp, token_in, user_nm, amount_in)` |
+| Balancer | `AddLiquidity(Proc.ADDTKN).apply(lp, token_in, user_nm, amount_in)` |
 | Stableswap | `AddLiquidity().apply(lp, token_in, user_nm, amount_in)` |
 
 ## Common parameters
@@ -77,14 +77,14 @@ Ticks default to `None` at the V2/V3 unified-signature level, but the V3 path us
 
 ### Balancer
 
-Single-asset deposit against a vault. The constructor `kind` parameter selects the deposit mode:
+Single-asset deposit against a vault. The first constructor argument, passed by position, selects the deposit mode:
 
 - `Proc.ADDTKN` *(default)* — pass a token amount; pool computes the LP shares to mint via `lp.join_swap_extern_amount_in(amount_in, token_in, user_nm)`.
 - `Proc.ADDSHARES` — pass desired LP shares; pool computes the required token amount via `lp.join_swap_pool_amount_out(amount_in, token_in, user_nm)`. The third positional arg is now the *share* amount you want to receive.
 
 | Parameter | Type | Notes |
 |---|---|---|
-| (no extras) | — | The constructor `kind` selects mode; `apply()` itself takes the common parameters only. |
+| (no extras) | — | The constructor argument selects the mode; `apply()` itself takes the common parameters only. |
 
 ```python
 from defipy import AddLiquidity
@@ -94,14 +94,14 @@ from balancerpy.enums import Proc
 AddLiquidity().apply(lp, eth, "user", 1)
 
 # Inverted: receive exactly 5 shares; pay whatever ETH is required
-AddLiquidity(kind=Proc.ADDSHARES).apply(lp, eth, "user", 5)
+AddLiquidity(Proc.ADDSHARES).apply(lp, eth, "user", 5)
 ```
 
 The pool internally handles the imbalance — that's why Balancer doesn't need a separate `SwapDeposit` primitive (see the [`SwapDeposit`](/api/primitive/core/swap-deposit/) page for the architectural reason).
 
 ### Stableswap
 
-Single-asset deposit against a Stableswap vault. The dispatcher calls `lp.add_liquidity(amount_in, token_in, user_nm)`. There is no `kind` parameter on Stableswap's `AddLiquidity` constructor — token-amount-in is the only exposed mode.
+Single-asset deposit against a Stableswap vault. The dispatcher calls `lp.add_liquidity(amount_in, token_in, user_nm)`. There is no mode argument for Stableswap — token-amount-in is the only exposed mode.
 
 | Parameter | Type | Notes |
 |---|---|---|

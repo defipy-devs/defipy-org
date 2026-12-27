@@ -34,18 +34,18 @@ The trailing parameters and the input-amount conventions diverge per protocol �
 
 ### Uniswap V2
 
-Exact-input swap on a constant-product pool. The output token is the *other* token in the pair (binary pool, so it's implicit). Returns the integer-floored output amount.
+Exact-input swap on a constant-product pool. The output token is the *other* token in the pair (binary pool, so it's implicit). Returns the output amount as a `float`, after the 0.3% fee.
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `amount_in` | `float` | Amount of `token_in` swapped into the pool. The output amount is computed via `lp.get_amount_out(...)` and floored to an integer in V2. |
+| `amount_in` | `float` | Amount of `token_in` swapped into the pool. The output amount is computed via `lp.get_amount_out(...)`. |
 
 ```python
 from defipy import Swap
 
 # Swap 1000 DAI for ETH
 out = Swap().apply(lp, dai, "user", 1000)
-# `out` is the floored amount of ETH received
+# `out` is the amount of ETH received
 ```
 
 ### Uniswap V3
@@ -72,7 +72,7 @@ The pool doesn't know "which way" the trade goes; it knows what you handed over.
 
 ### Balancer
 
-Exact-input *or* exact-output swap on an N-asset weighted pool. Because Balancer pools may hold more than two tokens, both `token_in` and `token_out` must be named — the pool can't infer direction. The `kind` constructor parameter selects the swap mode:
+Exact-input *or* exact-output swap on an N-asset weighted pool. Because Balancer pools may hold more than two tokens, both `token_in` and `token_out` must be named — the pool can't infer direction. The first constructor argument, passed by position, selects the swap mode:
 
 - `Proc.SWAPOUT` *(default)* — exact-input. `amount` is `token_in` quantity entering the pool.
 - `Proc.SWAPIN` — exact-output. `amount` is `token_out` quantity leaving the pool.
@@ -90,7 +90,7 @@ from balancerpy.enums import Proc
 Swap().apply(lp, dai, usdc, "user", 10)
 
 # Exact-output: receive exactly 0.5 ETH; pay whatever DAI is required
-Swap(kind=Proc.SWAPIN).apply(lp, dai, eth, "user", 0.5)
+Swap(Proc.SWAPIN).apply(lp, dai, eth, "user", 0.5)
 ```
 
 :::note[Why two tokens?]
