@@ -28,9 +28,9 @@ result = ClassName().apply(lp, ...args)
 ```
 
 - **Construction is usually stateless,** but a few primitives accept *mode* parameters:
-  - [`Swap(kind=Proc.SWAPIN | Proc.SWAPOUT)`](/api/primitive/core/swap/) on Balancer toggles exact-output vs exact-input.
-  - [`AddLiquidity(kind=Proc.ADDTKN | Proc.ADDSHARES)`](/api/primitive/core/add-liquidity/) on Balancer toggles deposit-by-token-amount vs deposit-by-target-shares.
-  - [`RemoveLiquidity(kind=Proc.REMOVETKN | Proc.REMOVESHARES)`](/api/primitive/core/remove-liquidity/) on Balancer toggles withdraw-by-token-amount vs withdraw-by-shares.
+  - [`Swap(Proc.SWAPIN | Proc.SWAPOUT)`](/api/primitive/core/swap/) on Balancer toggles exact-output vs exact-input.
+  - [`AddLiquidity(Proc.ADDTKN | Proc.ADDSHARES)`](/api/primitive/core/add-liquidity/) on Balancer toggles deposit-by-token-amount vs deposit-by-target-shares.
+  - [`RemoveLiquidity(Proc.REMOVETKN | Proc.REMOVESHARES)`](/api/primitive/core/remove-liquidity/) on Balancer toggles withdraw-by-token-amount vs withdraw-by-shares.
   - [`LPQuote(quote_opposing=True, include_fee=False)`](/api/primitive/core/lp-quote/) toggles passthrough vs opposing-token output and paper-value vs settlement-value.
 - **`.apply()` does the work.** Operation arguments — pool, user, amounts, tokens — are passed to `.apply()`, not to the constructor.
 - **Most Core primitives mutate `lp`.** [`LPQuote`](/api/primitive/core/lp-quote/) is the **read-only exception** — its methods return values without touching pool state.

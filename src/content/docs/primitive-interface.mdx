@@ -15,7 +15,7 @@ This interface is what makes the primitives composable, testable, and exposable 
 
 Three invariants hold across all 21 primitives:
 
-- **Stateless construction.** `SomePrimitive()` takes no state that affects the math. Any parameters passed at construction time (e.g., `DetectFeeAnomaly(threshold_bps=10)`) are tuning, not state — calling `.apply()` twice with the same arguments returns the same answer.
+- **Stateless construction.** `SomePrimitive()` takes no state that affects the math. Any parameters passed at construction time (e.g., `DetectFeeAnomaly(discrepancy_threshold_bps=10)`) are tuning, not state — calling `.apply()` twice with the same arguments returns the same answer.
 - **Computation at `apply()`.** All work happens in one call. Primitives do not subscribe, stream, or maintain internal caches.
 - **Typed dataclass return.** Every primitive returns a specific result dataclass (`PositionAnalysis`, `PriceMoveScenario`, `PoolHealth`, etc.) with named fields. Nothing is returned as a raw tuple, a dict, or a string. Callers — human or LLM — can rely on field names.
 
