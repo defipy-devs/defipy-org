@@ -1,6 +1,6 @@
 ---
 title: "LPQuote"
-description: "Read-only price, reserve, and LP↔token conversion queries. The recommended cross-protocol entry point for state reads — V2/V3 today, Balancer/Stableswap planned for v2.3."
+description: "Read-only price, reserve, and LP↔token conversion queries. The recommended cross-protocol entry point for state reads — V2/V3 today, Balancer/Stableswap planned for a future release."
 ---
 
 `LPQuote` is the read-only quoting class for V2/V3 LP state. Unlike the other Core primitives, it doesn't follow the `ClassName().apply(...)` shape — it exposes a small set of named methods, each answering a specific question about an existing pool. **It never mutates state.**
@@ -40,7 +40,7 @@ LPQuote(quote_opposing=True, include_fee=False)
 |---|---|---|
 | `lp` | `Exchange` | Initialized V2 or V3 pool with active liquidity. |
 | `tkn` | `ERC20` | The "input" or "anchor" token for the quote. The opposing token is inferred from the pool. |
-| `lwr_tick`, `upr_tick` | `int` *(optional, V3 only)* | The tick range to quote against. Required for V3 amount queries; defaulted to `None` for V2 calls. |
+| `lwr_tick`, `upr_tick` | `int` *(optional, V3 only)* | The position's tick range. Required on V3 by `get_amount_from_lp` and `get_lp_from_amount`; not needed elsewhere. |
 
 The remaining parameter on each method is the input amount, with semantics named in the method (token amount, LP-share amount, etc.).
 
@@ -72,7 +72,7 @@ reserve = LPQuote().get_reserve(lp_v3, eth, lwr_tick, upr_tick)
 
 ### `get_amount(lp, tkn, amount_in, lwr_tick=None, upr_tick=None)`
 
-How much of the **opposing** token would `amount_in` of `tkn` exchange for? V2 uses either the no-fee proportional formula or the fee-aware `lp.get_amount_out0/1` depending on `include_fee`. V3 routes through `UniV3Helper().quote(lp, tkn, amount_in, lwr_tick, upr_tick)` — ticks are required.
+How much of the **opposing** token would `amount_in` of `tkn` exchange for? V2 uses either the no-fee proportional formula or the fee-aware `lp.get_amount_out0/1` depending on `include_fee`. V3 routes through `UniV3Helper().quote(lp, tkn, amount_in)`, which always includes the pool's own fee and follows the trade across ticks. Tick arguments are accepted but not used.
 
 ```python
 # V2 paper value (no fee)
@@ -81,17 +81,21 @@ out = LPQuote().get_amount(lp, dai, 1000)
 # V2 settlement value (fee-aware)
 out = LPQuote(include_fee=True).get_amount(lp, dai, 1000)
 
-# V3 — ticks required
-out = LPQuote().get_amount(lp_v3, dai, 1000, lwr_tick, upr_tick)
+# V3 — always includes the fee and price impact
+out = LPQuote().get_amount(lp_v3, dai, 1000)
 ```
 
 :::caution[Paper value vs settlement value]
-`include_fee=False` (default) returns the **paper** value — what the swap would yield in a frictionless world. `include_fee=True` returns the **settlement** value through the actual pool's fee-aware path. The difference matters: `LPQuote(include_fee=False)` runs an internal `RebaseIndexToken` swap when called on indexed tokens (via `get_amount_from_lp`), which is **scale-dependent** — at 100% pool ownership on V3, this can raise `ZeroDivisionError`. Default to paper value unless you specifically need settlement semantics.
+`include_fee=False` (default) returns the **paper** value — what the swap would yield in a frictionless world. `include_fee=True` returns the **settlement** value through the actual pool's fee-aware path. The setting only affects `get_amount` on V2; V3 quotes always include the fee.
+
+**Quoting LP shares.** `get_amount_from_lp` always quotes what the position pays out in one token: both tokens are withdrawn, and the other one is swapped with the pool's fee and price impact. The result is therefore **scale-dependent**, whatever `include_fee` says. Quoting all of a V3 pool's in-range liquidity raises `ValueError`, because nothing is left to swap against. On V3, the quote can be wrong for withdrawals large enough that the swap crosses a tick.
+
+Before v2.3.2, the default `quote_opposing=True` counted the fee and price impact twice on V3, and on V2 with `include_fee=True`.
 :::
 
 ### `get_amount_from_lp(lp, tkn, amount_lp_in, lwr_tick=None, upr_tick=None)`
 
-Given a quantity of LP shares, return the equivalent amount of the **opposing** token (or, if `quote_opposing=False`, the equivalent amount of `tkn` itself). Composes `RebaseIndexToken` for the LP→token leg, then `get_amount` for the token→opposing-token leg.
+Given a quantity of LP shares, return the equivalent amount of the **opposing** token (or, if `quote_opposing=False`, the equivalent amount of `tkn` itself). Computed by `RebaseIndexToken`, which withdraws both tokens and swaps one for the other.
 
 ```python
 opposing_amt = LPQuote().get_amount_from_lp(lp, eth, 100)
@@ -119,11 +123,11 @@ Returns the other ERC20 in the pool's pair. Helper used internally by the amount
 | Protocol | Status |
 |---|---|
 | Uniswap V2 | ✅ All methods |
-| Uniswap V3 | ✅ All methods (amount-style methods require `lwr_tick` / `upr_tick`) |
-| Balancer | 🔜 v2.3 — see "What's coming in v2.3" below |
-| Stableswap | 🔜 v2.3 |
+| Uniswap V3 | ✅ All methods (`get_amount_from_lp` and `get_lp_from_amount` require `lwr_tick` / `upr_tick`) |
+| Balancer | 🔜 Planned — see "What's planned" below |
+| Stableswap | 🔜 Planned |
 
-### What's coming in v2.3
+### What's planned
 
 The architectural intent is full cross-protocol `LPQuote` — same call shapes, dispatching to Balancer and Stableswap pools through the existing methods. The API surface will be **add-only**: existing V2/V3 calls won't change, and existing user code won't break. The Core Primitives availability matrix on [Core Primitives](/core-primitives/) tracks the wiring status.
 

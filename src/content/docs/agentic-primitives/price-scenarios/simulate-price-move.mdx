@@ -28,12 +28,12 @@ Sibling primitives handle the other AMM families:
 |---|---|---|
 | `lp` | `UniswapExchange` | V2 or V3 LP exchange. |
 | `price_change_pct` | `float` | Fractional price change (`-0.30` = 30% drop). Bounded by `> -1.0`. |
-| `position_size_lp` | `float` | Position size in LP-token units. The result is **scale-invariant** in this size — use any positive value. |
+| `position_size_lp` | `float` | Position size in LP-token units. Scales `new_value`; the fractions don't depend on it. |
 | `lwr_tick`, `upr_tick` | `int` *(V3 only)* | Position's tick range. |
 
 ## Mathematical contract
 
-The projection: starting from the pool's current α (the price ratio `current_price / entry_price`), project to `α' = α · (1 + price_change_pct)`. The IL formula evaluates at α':
+The projection: the pool's current price is the baseline, so the projected ratio is `α' = 1 + price_change_pct`. The V2 IL formula evaluates at α':
 
 $$
 \mathrm{IL}(\alpha') = \frac{2\sqrt{\alpha'}}{1 + \alpha'} - 1
@@ -43,11 +43,11 @@ Composed via [`UniswapImpLoss`](https://github.com/defipy-devs/uniswappy)'s `cal
 
 **Numeraire:** token0 (matches `AnalyzePosition`).
 
-**V3 range factor.** For V3, `calc_iloss(α, r)` accepts the range `r = P_upper / P_lower` and scales accordingly. Outside the range the position behaves like a 100% allocation to one side; tight ranges amplify IL inside the range.
+**V3 ranges.** For V3, IL comes from the position's actual token amounts over `[lwr_tick, upr_tick]`, wherever the entry price sits in the range and also for moves that leave it. Tight ranges amplify IL; outside the range the position holds one token only.
 
 **`fee_projection = None` in v1.** The primitive does not model fee accrual at the projected price — it's a pure-IL projection. Callers wanting "IL minus projected fees" combine this primitive's output with their own fee-rate assumption (or use [`FindBreakEvenTime`](/agentic-primitives/break-even/find-break-even-time/) for the reverse question).
 
-**Scale-invariance in `position_size_lp`.** All result fields scale linearly with `position_size_lp`, so the IL *fraction* is identical regardless of the input — pass any positive value.
+**Scale-invariance in `position_size_lp`.** `new_value` scales linearly with `position_size_lp`; the fractions (`il_at_new_price`, `value_change_pct`) don't depend on it.
 
 ## Example
 
@@ -79,7 +79,7 @@ il_at_new_price:    -0.015694
 value_change_pct:   0.195229
 fee_projection:     None`}</div>
 
-A 30% ETH drop produces ~1.57% IL on the V2 position — the curve is symmetric in `α`, so a 30% rise would give the same IL fraction.
+A 30% ETH drop produces ~1.57% IL on the V2 position. A 30% rise gives less, ~0.85%: the curve is the same at `α` and `1/α`, not at equal percentage moves. `new_value` is in token0 (ETH), so it goes up when the ETH price falls.
 
 ## How this composes
 

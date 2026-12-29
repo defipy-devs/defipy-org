@@ -26,10 +26,10 @@ The IL formula uses the base/opp weights — *not* just the price ratio.
 
 ## Mathematical contract
 
-Project to `α' = α · (1 + price_change_pct)` and evaluate the weighted-pool IL at α':
+The pool's current price is the baseline, so `α' = 1 + price_change_pct`. Evaluate the weighted-pool IL at α':
 
 $$
-\mathrm{IL}(\alpha') = \alpha'^{w} + (1 - w) \cdot \alpha'^{w - 1} - 1
+\mathrm{IL}(\alpha') = \frac{\alpha'^{w}}{w \cdot \alpha' + (1 - w)} - 1
 $$
 
 where `w` is the base-token weight. Composed via [`BalancerImpLoss`](https://github.com/defipy-devs/balancerpy) — same helper that powers [`AnalyzeBalancerPosition`](/agentic-primitives/position-analysis/analyze-balancer-position/), evaluated at a counterfactual α.
@@ -38,7 +38,7 @@ where `w` is the base-token weight. Composed via [`BalancerImpLoss`](https://git
 
 **Scope: 2-asset only.** Inherited from `BalancerImpLoss`. N-asset extension requires extending `BalancerImpLoss` first.
 
-**At `w = 0.5`** the IL value matches V2 at the same `α'`. At asymmetric weights the curve becomes directional — a 30% drop and a 30% rise produce different IL fractions.
+**At `w = 0.5`** the IL value matches V2 at the same `α'`. At asymmetric weights the curve becomes directional — a move to `α'` and one to `1/α'` produce different IL fractions.
 
 ## Example
 
@@ -71,7 +71,7 @@ new_value:          167332.0053
 il_at_new_price:    -0.015694
 value_change_pct:   -0.163340`}</div>
 
-At `w = 0.5` the IL fraction matches V2 (`-0.015694`). The `value_change_pct` differs because the numeraire is opp-token (DAI) not token0 (ETH) — a 30% ETH drop reduces the DAI-denominated portfolio value beyond the IL fraction alone.
+At `w = 0.5` the IL fraction matches V2 (`-0.015694`). The `value_change_pct` differs because the numeraire is opp-token (DAI) not token0 (ETH) — a 30% ETH drop reduces the DAI value of the position far more than the IL fraction alone.
 
 ## How this composes
 

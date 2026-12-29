@@ -3,7 +3,7 @@ title: "FindBreakEvenPrice"
 description: "Closed-form upside/downside α inversion: at what price ratios do accumulated fees exactly offset impermanent loss? V2/V3 supported, with the upside-hedged condition surfaced."
 ---
 
-`FindBreakEvenPrice` is a **read-only**, stateless primitive that answers *"at what price ratio α does accumulated fee income exactly cancel impermanent loss?"* — returning **both** roots (one below entry, one above) because the IL curve is symmetric about α=1.
+`FindBreakEvenPrice` is a **read-only**, stateless primitive that answers *"at what price ratio α does accumulated fee income exactly cancel impermanent loss?"* — returning **both** roots (one below entry, one above) because IL grows as the price moves either way from entry.
 
 V2 and V3 supported via the same closed form, scaled by the V3 range factor. Useful for setting alert thresholds and for understanding the asymmetry between downside and upside cushion.
 
@@ -17,8 +17,8 @@ Use `FindBreakEvenPrice` when you have a **fixed `fee_income`** and want to know
 |---|---|
 | Uniswap V2 | `FindBreakEvenPrice().apply(lp, lp_init_amt, fee_income)` |
 | Uniswap V3 | `FindBreakEvenPrice().apply(lp, lp_init_amt, fee_income, lwr_tick, upr_tick)` |
-| Balancer | ❌ Deferred (v2.3) — weighted-pool IL has no general closed-form inverse |
-| Stableswap | ❌ Deferred (v2.3) — fresh derivation needed over the invariant |
+| Balancer | ❌ Planned — weighted-pool IL has no general closed-form inverse |
+| Stableswap | ❌ Planned — fresh derivation needed over the invariant |
 
 ## Common parameters
 
@@ -52,17 +52,17 @@ $$
 \alpha_{\text{down}} = \frac{1}{(1 + \sqrt{f})^2}, \qquad \alpha_{\text{up}} = \frac{1}{(1 - \sqrt{f})^2}
 $$
 
-The asymmetry is the information: the downside cushion (price drop you can absorb) and the upside cushion (price rise above which fees no longer hedge IL) are different functions of `f`, even though IL itself is symmetric.
+The asymmetry is the information: the downside cushion (price drop you can absorb) and the upside cushion (price rise above which fees no longer hedge IL) are different functions of `f`. IL is the same at `α` and `1/α`, but the held tokens are worth more in token0 when the price falls.
 
-**Upside-hedged condition.** The upside root requires `√f < 1`, i.e., `f < 1`. When fees have accumulated to `f >= 1`, the position is **upside-hedged** — there is no finite upward price at which IL would exceed accrued fees, so `break_even_alpha_up = None` and `upside_hedged = True`. The downside root always exists for any `f > 0` because IL diverges as `α → 0`.
+**Upside-hedged condition.** The upside root requires `√f < 1`, i.e., `f < 1`. When fees have accumulated to `f >= 1`, the position is **upside-hedged** — there is no finite upward price at which IL would exceed accrued fees, so `break_even_alpha_up = None` and `upside_hedged = True`. The downside root always exists for any `f > 0` because the loss in token0 grows without limit as `α → 0`.
 
-**V3 scaling.** For V3, the IL formula picks up a range-scale factor
+**V3 scaling.** Inside the range, a V3 position loses the same token0 amount as a full-range position with the same liquidity. That position would hold more token0, by the factor
 
 $$
-k = \frac{\sqrt{r}}{\sqrt{r} - 1}, \qquad r = \frac{P_{upper}}{P_{lower}}
+k = \frac{\sqrt{P_{upper}}}{\sqrt{P_{upper}} - \sqrt{P}}
 $$
 
-The closed form is the same; `f` is replaced by `f / k` throughout. Tighter ranges have larger `k`, which shrinks the effective `f` and *widens* the break-even alphas (the position must move further before fees compensate the more-aggressive concentrated-liquidity IL).
+where `P` is the current price. The closed form is the same with `f` replaced by `f / k`. Tighter ranges have larger `k`, which shrinks the effective `f` and *narrows* the break-even prices: the same fees cover a smaller move. When a break-even price falls outside the range, where the position is all one token, the primitive solves for it there instead. The current price must be inside the range, or it raises `ValueError`.
 
 **Numeraire convention.** All prices are token1-per-token0 (matches `lp.get_price(token0)`), and `fee_income` is in token0 units — consistent with [`AnalyzePosition`](/agentic-primitives/position-analysis/analyze-position/) and [`SimulatePriceMove`](/agentic-primitives/price-scenarios/simulate-price-move/).
 

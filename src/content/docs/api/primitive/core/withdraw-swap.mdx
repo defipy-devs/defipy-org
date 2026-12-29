@@ -51,7 +51,7 @@ withdrawn = WithdrawSwap().apply(lp, dai, "user", 1000)
 
 ### Uniswap V3
 
-V3 uses the same two-step pattern, but the burn calculation goes through `SettlementLPToken` to compute the in-range L from the requested `amount_out` and the active sqrt-price.
+V3 uses the same two-step pattern, but solves numerically for the liquidity to burn, so that the token it holds plus what the swap returns adds up to `amount_out`. The solve follows the swap across ticks (since v2.3.1; before that, a withdrawal whose swap crossed a tick could pay too little or too much).
 
 | Parameter | Type | Notes |
 |---|---|---|
@@ -74,7 +74,7 @@ The position you're exiting must already exist at `(lwr_tick, upr_tick)` — the
 
 `WithdrawSwap` exists because V2/V3's [`RemoveLiquidity`](/api/primitive/core/remove-liquidity/) returns *both* sides of the pair — getting back to a single asset requires an extra swap. **Balancer and Stableswap don't have this problem:** their `RemoveLiquidity` already supports specifying `token_out` and returning only that asset (`exit_swap_extern_amount_out` for Balancer, `lp.remove_liquidity(amount, token_out, user)` for Stableswap). The pool math handles the imbalance against the invariant directly.
 
-Calling `WithdrawSwap().apply(lp, ...)` against a `BalancerExchange` or `StableswapExchange` will fail at the V2/V3 version check (the dispatcher is V2/V3-specific). Use [`RemoveLiquidity`](/api/primitive/core/remove-liquidity/) on those protocols.
+Calling `WithdrawSwap().apply(lp, ...)` against a `BalancerExchange` or `StableswapExchange` raises `AttributeError` (the dispatcher is V2/V3-specific). Use [`RemoveLiquidity`](/api/primitive/core/remove-liquidity/) on those protocols.
 
 ## How `WithdrawSwap` interacts with the rest of the pipeline
 

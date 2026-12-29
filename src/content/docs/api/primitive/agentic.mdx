@@ -33,10 +33,11 @@ Every agentic primitive follows the same interface:
 result = ClassName().apply(lp, ...args)
 ```
 
-- **Stateless construction.** `ClassName()` takes no parameters.
+- **Stateless construction.** `ClassName()` holds no pool state. A few primitives take tuning parameters, such as `DetectMEV(frontrun_threshold_bps=50.0)`.
 - **`.apply()` does the work.** The pool object and any analysis-specific arguments (token amounts, scenario parameters, ranges) are passed at call time.
 - **Read-only.** Pool state is never modified. Run as many times as you like at the same pool snapshot — the result is deterministic.
 - **Returns a typed dataclass.** Every primitive defines its own result dataclass — `PositionAnalysis`, `PoolHealth`, `DepegRiskAssessment`, etc. — with named fields a caller can destructure, serialize, or render.
+- **One error for unsupported pools.** A primitive that doesn't support a pool type raises `UnsupportedPoolTypeError`, a `ValueError`. See the [support table](/agentic-primitives/).
 
 For the dataclass definitions themselves see [Result Dataclasses](/agentic-result-dataclasses/). For tool schemas (MCP) see [Tool Schemas](/agentic-tool-schemas/).
 

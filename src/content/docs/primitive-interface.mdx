@@ -13,6 +13,8 @@ value     = result.<field>                      # Typed dataclass access
 
 This interface is what makes the primitives composable, testable, and exposable as LLM tools without any adapter layer. A quant in a notebook calls `AnalyzePosition(...).apply(...)` and reads `result.il_percentage`. The MCP server wrapping that same primitive for an LLM dispatches `AnalyzePosition(...).apply(...)` and returns `result.il_percentage` — exactly the same code path. No translation, no branching, no agent-specific glue.
 
+Not every primitive supports every pool type. A primitive given one it doesn't support raises `UnsupportedPoolTypeError`, a `ValueError`; the [support table](/agentic-primitives/) shows which take which.
+
 Three invariants hold across all 21 primitives:
 
 - **Stateless construction.** `SomePrimitive()` takes no state that affects the math. Any parameters passed at construction time (e.g., `DetectFeeAnomaly(discrepancy_threshold_bps=10)`) are tuning, not state — calling `.apply()` twice with the same arguments returns the same answer.

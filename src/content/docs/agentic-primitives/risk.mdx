@@ -8,18 +8,18 @@ Risk primitives answer **protocol-specific** exposure questions that don't gener
 ## Primitives in this category
 
 - [`CheckTickRangeStatus`](/agentic-primitives/risk/check-tick-range-status/) — V3-only. *"Is my range still active?"*
-- [`AssessDepegRisk`](/agentic-primitives/risk/assess-depeg-risk/) — Stableswap-only. Closed-form ε ↔ δ depeg-risk surface across N magnitudes.
+- [`AssessDepegRisk`](/agentic-primitives/risk/assess-depeg-risk/) — Stableswap-only. ε ↔ δ depeg-risk surface across N magnitudes.
 
 ## Protocol coverage
 
-Risk is the most protocol-divergent category in v2.0. Forcing the questions into a single primitive would conflate three structurally different concerns.
+Risk is the most protocol-divergent category. Forcing the questions into a single primitive would conflate three structurally different concerns.
 
 | Protocol | Coverage | Notes |
 |---|---|---|
 | Uniswap V2 | N/A | V2's symmetric reserves don't have V3's range-status risk or Stableswap's depeg risk; V2-specific risks (MEV, slippage) live in [Execution](/agentic-primitives/execution/). |
 | Uniswap V3 | Full | `CheckTickRangeStatus` answers the dominant V3-specific position risk. |
-| Balancer | Deferred (v2.3) | Weight-imbalance and out-of-band swap-fee risks tracked but not yet primitive-formalized. |
-| Stableswap | Full | `AssessDepegRisk` via the closed-form ε ↔ δ derivation; 2-asset only in v1. |
+| Balancer | Planned | Weight-imbalance and out-of-band swap-fee risks tracked but not yet primitive-formalized. |
+| Stableswap | Full | `AssessDepegRisk` via the ε ↔ δ derivation; 2-asset only. |
 
 ## MCP tool exposure
 

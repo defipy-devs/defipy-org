@@ -33,14 +33,14 @@ V3 only.
 ## Mathematical contract
 
 **Per-candidate metrics:**
-- `capital_efficiency` — relative to a full-range position (full range = 1.0; tighter ranges = higher number)
-- `il_exposure` — IL at the constructor's `price_shock` evaluated against the candidate's range factor
-- `fee_capture_pct` — heuristic share of pool fees the candidate would capture (function of range tightness and current tick position within the range)
+- `capital_efficiency` — relative to a full-range position (full range = 1.0; tighter ranges = higher number): `2 / (2 − √(P_lower/P) − √(P/P_upper))`
+- `il_exposure` — IL at the constructor's `price_shock` for the candidate's range
+- `fee_capture_pct` — share of the in-range liquidity a unit-sized candidate would have, `L_candidate / (L_active + L_candidate)`
 - `range_width_pct` — percentage range width
 
 **`optimal_range`.** Highest `fee_capture_pct / il_exposure` ratio (with a `1e-9` floor to avoid divide-by-zero on zero-IL candidates). The intuition: best return per unit of IL risk.
 
-**`fee_capture_pct` is a heuristic**, not a measured quantity — the primitive estimates capture as a function of range tightness and current-tick position, not a measured fee history. Useful for relative ranking; less useful for absolute fee predictions.
+**`fee_capture_pct` is not a fee forecast.** It is a share of the liquidity in range now, not a measured fee history, and it doesn't account for a range earning nothing once the price leaves it. Don't rely on the ranking alone when it puts a narrow range first.
 
 **All-candidates-in-range constraint.** If any candidate's range doesn't include the current tick, the primitive raises `ValueError`. Out-of-range candidates have undefined `il_exposure` (the IL formula assumes the position is participating in the swap), so the primitive refuses rather than silently returning misleading numbers.
 
@@ -72,12 +72,12 @@ print(f"optimal_range: {result.optimal_range.name}")
 ```
 
 <div class="nb-output">{`price_shock used:   0.1
-        narrow  cap_eff=10.5088  il_exposure=6.162096  fee_pct=0.001050
-        medium  cap_eff=5.5169  il_exposure=0.174863  fee_pct=0.000551
+        narrow  cap_eff=20.5066  il_exposure=0.025832  fee_pct=0.002046
+        medium  cap_eff=10.5092  il_exposure=0.013241  fee_pct=0.001050
    full_range  cap_eff=1.0000  il_exposure=0.001260  fee_pct=0.000100
 optimal_range: full_range`}</div>
 
-The narrow range has 10× the capital efficiency but 6× the IL exposure at the 10% shock — the ratio favors `full_range` for this scenario. Different `price_shock` values produce different `optimal_range` selections; tune the shock to the volatility regime you care about.
+The narrow range has about 20× the capital efficiency and about 20× the IL exposure at the 10% shock, so the three ratios are nearly equal and `full_range` wins only by a hair. Different `price_shock` values can produce different `optimal_range` selections; tune the shock to the volatility regime you care about.
 
 ## How this composes
 

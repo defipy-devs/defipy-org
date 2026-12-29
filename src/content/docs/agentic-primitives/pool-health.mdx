@@ -5,7 +5,7 @@ description: "Pool Health primitives answer \"is this pool safe to deposit into?
 
 Pool Health primitives answer *"is this pool safe to deposit into?"* by surfacing on-chain liquidity, activity, and concentration signals.
 
-V2/V3-focused in v2.0 — the framing (concentration risk, swap-history-derived activity, threshold-based rug detection) is most natural on constant-product binary pools. Weighted and amplified pools have their own risk surfaces (covered under [Risk](/agentic-primitives/risk/)).
+V2/V3 only — the framing (concentration risk, swap-history-derived activity, threshold-based rug detection) is most natural on constant-product binary pools. Weighted and amplified pools have their own risk surfaces (covered under [Risk](/agentic-primitives/risk/)).
 
 ## Primitives in this category
 
@@ -18,11 +18,11 @@ V2/V3-focused in v2.0 — the framing (concentration risk, swap-history-derived 
 | Protocol | Coverage | Notes |
 |---|---|---|
 | Uniswap V2 | Full | `CheckPoolHealth`, `DetectRugSignals`, `DetectFeeAnomaly` all V2-supported. |
-| Uniswap V3 | Partial | `CheckPoolHealth` and `DetectRugSignals` work; `DetectFeeAnomaly` is V2-only (blocked on `UniV3Helper.quote` hard-coded fee — see cleanup backlog). `num_swaps` and `fee_accrual_rate_recent` are V2-only on `CheckPoolHealth` because V3 lacks per-swap history. |
+| Uniswap V3 | Partial | `CheckPoolHealth` and `DetectRugSignals` work; `DetectFeeAnomaly` is V2-only. `num_swaps` and `fee_accrual_rate_recent` are V2-only on `CheckPoolHealth` because V3 lacks per-swap history. |
 | Balancer | N/A | LP concentration, swap activity, and rug signals don't map cleanly to weighted-pool semantics where TVL is shares-based and concentration is a different question; v1 keeps the category Uniswap-focused. |
 | Stableswap | N/A | Same as Balancer; the at-peg / off-peg framing of stableswap risk is captured by [`AssessDepegRisk`](/agentic-primitives/risk/assess-depeg-risk/) under Risk instead. |
 
-V3 fee-anomaly support unblocks once the upstream `UniV3Helper.quote` fix lands.
+V3 fee-anomaly support is not built yet. `UniV3Helper.quote` has used the pool's own fee since v2.2.5, so it is no longer blocked upstream.
 
 ## MCP tool exposure
 

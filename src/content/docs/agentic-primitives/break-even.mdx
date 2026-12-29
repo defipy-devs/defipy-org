@@ -1,11 +1,11 @@
 ---
 title: "Break-Even"
-description: "When am I made whole? Find prices where fees offset IL (closed-form) or how long until fees catch up at current rate (linear projection). V2/V3 only in v2.0."
+description: "When am I made whole? Find prices where fees offset IL (closed-form) or how long until fees catch up at current rate (linear projection). V2/V3 only."
 ---
 
 Break-Even primitives answer *"when am I made whole?"* — find the price at which fees offset IL, or the holding period at which fee income compensates current IL drag.
 
-V2/V3 only in v2.0. The closed-form upside/downside α framing maps cleanly to constant-product math but requires fresh derivation for weighted and amplified pools.
+V2/V3 only. The closed-form upside/downside α framing maps cleanly to constant-product math but requires fresh derivation for weighted and amplified pools.
 
 ## Primitives in this category
 
@@ -17,9 +17,9 @@ V2/V3 only in v2.0. The closed-form upside/downside α framing maps cleanly to c
 | Protocol | Coverage | Notes |
 |---|---|---|
 | Uniswap V2 | Full | `FindBreakEvenPrice`, `FindBreakEvenTime`. |
-| Uniswap V3 | Full | Both primitives, full-range and concentrated-range (range-scale factor `k = √r/(√r-1)`). |
-| Balancer | Deferred (v2.3) | Weighted-pool IL `α^w + (1-w)·α^(w-1) - 1` doesn't have a general closed-form inverse; Newton iteration converges cleanly but the symmetric upside/downside-α framing needs work. |
-| Stableswap | Deferred (v2.3) | Fresh derivation needed over the invariant; mirrors `AssessDepegRisk`'s ε ↔ δ fixed-point but inverted. |
+| Uniswap V3 | Full | Both primitives, full-range and concentrated-range (scaled by the token0 the position held at entry). |
+| Balancer | Planned | Weighted-pool IL `α^w / (w·α + 1 - w) - 1` doesn't have a general closed-form inverse; Newton iteration converges cleanly but the symmetric upside/downside-α framing needs work. |
+| Stableswap | Planned | Fresh derivation needed over the invariant; mirrors `AssessDepegRisk`'s ε ↔ δ solver but inverted. |
 
 ## MCP tool exposure
 

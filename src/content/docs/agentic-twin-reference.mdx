@@ -22,7 +22,7 @@ provider = MockProvider()
 snapshot = provider.snapshot("eth_dai_v2")
 lp = StateTwinBuilder().build(snapshot)
 
-# lp is now a live UniswapExchange — pass it to any primitive
+# lp is now a live UniswapExchange — pass it to any primitive that supports V2
 from defipy import CheckPoolHealth
 result = CheckPoolHealth().apply(lp)
 ```

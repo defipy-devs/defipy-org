@@ -17,10 +17,10 @@ Per-class detail pages with full signature / parameter / method documentation ar
 
 | Class | Module | Purpose |
 |---|---|---|
-| `StableswapFactory` | `stableswappy.cpt.factory` | Deploys stableswap pools. |
-| `StableswapExchange` | `stableswappy.cpt.exchg` | The pool — token reserves, amplification coefficient `A`, fee config, pool-share supply. |
-| `StableswapExchangeData` | `stableswappy.cpt.exchg` | Configuration: token list, A, fee, address. |
-| `StableswapVault` | `stableswappy.cpt.vault` | Vault holding pool's underlying tokens. Exchange tokens via `vault.get_token(name)`. |
+| `StableswapFactory` | `stableswappy.cst.factory` | Deploys stableswap pools. |
+| `StableswapExchange` | `stableswappy.cst.exchg` | The pool — token reserves, amplification coefficient `A`, fee config, pool-share supply. |
+| `StableswapExchangeData` | `stableswappy.utils.data` | Configuration: vault, symbol, address and an optional swap `fee`. `A` is passed to `Join`. |
+| `StableswapVault` | `stableswappy.vault` | Vault holding pool's underlying tokens. Exchange tokens via `vault.get_token(name)`. |
 
 ### Math
 
@@ -31,10 +31,11 @@ Per-class detail pages with full signature / parameter / method documentation ar
 
 ## Conventions
 
+- **The swap fee is per pool**, and 0.01% by default. Set it with `StableswapExchangeData(..., fee=0.0004)`, a fraction; read it from `pool.fee`.
 - **Decimal-units for balances.** `math_pool.balances[i]` is in each token's native decimal units (USDC at 10⁶, DAI at 10¹⁸). Convert to human via `dec2amt(balance, token_decimals)`.
 - **The `rates` table is internal.** Used to build `xp` (all tokens at 10¹⁸ scale for invariant math). Don't pass through it twice when converting balance → human; that's a known footgun.
 - **`dydx(0, 1, use_fee=False)` returns 1.0 exactly at peg.** Algebraically, when `xi == xj` the formula collapses to 1.0 — safe `abs(dydx - 1.0) < 1e-12` short-circuit for at-peg detection.
-- **Depeg unreachability is real.** At high A, many depeg targets require `|ε| > 1` and have no physical solution. Primitives raise `DepegUnreachableError` and analytics dataclasses surface `Optional[float]` fields that are `None` for unreachable scenarios.
+- **Depeg unreachability is real.** At high A, a depeg can need the pool to be drained almost completely. `StableswapImpLoss` raises `DepegUnreachableError` past `|ε| = 0.95`, and the analytics dataclasses surface `Optional[float]` fields that are `None` for unreachable scenarios.
 - **2-asset only in v1.** N-asset baskets work in Stableswap the protocol but DeFiPy's analytics math is 2-asset for now.
 
 ## Construction example

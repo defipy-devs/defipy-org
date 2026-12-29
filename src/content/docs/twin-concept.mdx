@@ -15,7 +15,7 @@ The diagram above shows the architecture most agentic-DeFi stacks ship today. Ch
 
 ## The State Twin
 
-The State Twin is the missing layer. It mirrors AMM state off-chain into a canonical, typed, replayable form. Every primitive in DeFiPy takes an `lp` argument — an exchange object that holds reserves, fees, tick state, weights, amplification coefficient, whatever the protocol needs. The State Twin is what builds that `lp` from a declarative snapshot, regardless of where the snapshot came from. `MockProvider` builds twins from canonical recipes for notebooks and demos. `LiveProvider` builds them from live chain reads (V2, V3, Balancer, and Stableswap). A custom provider can build them from a CSV file, a database row, a cached block, or a hypothetical scenario the analyst made up. The primitive can't tell the difference.
+The State Twin is the missing layer. It mirrors AMM state off-chain into a canonical, typed, replayable form. Every primitive in DeFiPy takes an `lp` argument — an exchange object that holds reserves, fees, tick state, weights, amplification coefficient, whatever the protocol needs. The State Twin is what builds that `lp` from a declarative snapshot, regardless of where the snapshot came from. `MockProvider` builds twins from canonical recipes for notebooks and demos. `LiveProvider` builds them from live chain reads (V2, V3, Balancer, and Stableswap). A custom provider can build them from a CSV file, a database row, a cached block, or a hypothetical scenario the analyst made up. The primitive can't tell the difference. (Pool types do differ from each other: see which primitives take which in the [support table](/agentic-primitives/).)
 
 ![](/img/state_twin_concept.svg)
 
@@ -61,7 +61,7 @@ The provider/builder split is what makes this composition work. Providers know a
 
 - **Class**: `defipy.twin.PoolSnapshot`
 
-  > - **Purpose**: Declarative, protocol-agnostic representation of pool state. The discriminated union base class; subclasses (`V2PoolSnapshot`, `V3PoolSnapshot`, `BalancerPoolSnapshot`, `StableswapPoolSnapshot`) carry protocol-specific fields. As of v2.1, every snapshot carries optional chain-context fields (`block_number`, `timestamp`, `chain_id`), populated by `LiveProvider` and left as `None` by `MockProvider`.
+  > - **Purpose**: Declarative, protocol-agnostic representation of pool state. The discriminated union base class; subclasses (`V2PoolSnapshot`, `V3PoolSnapshot`, `BalancerPoolSnapshot`, `StableswapPoolSnapshot`) carry protocol-specific fields. As of v2.1, every snapshot carries optional chain-context fields (`block_number`, `timestamp`, `chain_id`), populated by `LiveProvider` and left as `None` by `MockProvider`. Since v2.3, Balancer and Stableswap snapshots carry an optional swap `fee`, as a fraction; `None` means 0.25% and 0.01%.
   > - **Usage**: `V2PoolSnapshot(pool_id, token0_name, token1_name, reserve0, reserve1)`
   > - **Example**: `snap = V2PoolSnapshot(pool_id="custom_eth_usdc", token0_name="ETH", token1_name="USDC", reserve0=500, reserve1=1000000)`
 
@@ -105,7 +105,7 @@ snapshot = provider.snapshot("eth_dai_v2")
 # Step 3: Build the twin
 lp = StateTwinBuilder().build(snapshot)
 
-# Step 4: Run any primitive against it — same interface as a conftest pool
+# Step 4: Run any V2 primitive against it — same interface as a conftest pool
 result = AnalyzePosition().apply(lp, lp_init_amt=10000.0,
                                  entry_x_amt=1000.0, entry_y_amt=100000.0)
 print(result.diagnosis, result.il_percentage)
@@ -131,7 +131,7 @@ snap = V2PoolSnapshot(
 # Step 2: Build the twin
 lp = StateTwinBuilder().build(snap)
 
-# Step 3: Run any primitive
+# Step 3: Run any V2 primitive
 health = CheckPoolHealth().apply(lp)
 print(health.spot_price, health.tvl_in_token0)
 ```

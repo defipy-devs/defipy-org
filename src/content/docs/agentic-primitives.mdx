@@ -3,7 +3,7 @@ title: "Agentic Primitives"
 description: "21 stateless, typed analytics primitives that answer questions about DeFi positions, pools, and risk. Composable, MCP-ready, and identical from a notebook or an LLM."
 ---
 
-Agentic Primitives are stateless, typed analytics functions that answer questions about DeFi positions, pools, and risk. They follow a three-line interface: stateless construction, computation at `.apply()`, typed dataclass return. Every primitive works identically whether called from a notebook or from an LLM via the MCP server. See [The Primitive Interface](/primitive-interface/) for the interface invariants.
+Agentic Primitives are stateless, typed analytics functions that answer questions about DeFi positions, pools, and risk. They follow a three-line interface: stateless construction, computation at `.apply()`, typed dataclass return. Each one works identically whether called from a notebook or from an LLM via the MCP server. See [The Primitive Interface](/primitive-interface/) for the interface invariants.
 
 These primitives **read pool state** — they are analytics operations (position decomposition, risk assessment, price scenarios). For execution operations that mutate pool state (mint, burn, swap, zap), see [Core Primitives](/core-primitives/).
 
@@ -29,9 +29,20 @@ These primitives **read pool state** — they are analytics operations (position
 | `CompareProtocols`            | ✅  | ✅  | ✅       | ✅         | ❌  |
 | `CalculateSlippage`           | ✅  | ✅  | ❌       | ❌         | ✅  |
 | `DetectMEV`                   | ✅  | ✅  | ❌       | ❌         | ❌  |
-| `AggregatePortfolio`          | ✅  | ✅  | ✅       | ⚠️         | ❌  |
+| `AggregatePortfolio`          | ✅  | ✅  | ✅       | ✅         | ❌  |
 | `FindBreakEvenPrice`          | ✅  | ✅  | ❌       | ❌         | ❌  |
 | `FindBreakEvenTime`           | ✅  | ✅  | ❌       | ❌         | ❌  |
+
+A ❌ under a pool type means the primitive raises `UnsupportedPoolTypeError` (a `ValueError`) with the message "not supported for this pool type" (since v2.3). The MCP column shows which primitives the MCP server exposes.
+
+Limits within the supported pairs:
+
+- **Balancer and Stableswap** primitives take 2-asset pools. `LiveProvider` can build a 3-coin Stableswap twin, but the primitives reject it with a `ValueError`.
+- **`SimulateStableswapPriceMove`** needs a balanced pool and raises `ValueError` if the pool is already off peg, which most live pools are, at least slightly.
+- **Large trades on live V3 pools:** `LiveProvider` reads only the liquidity at the current price and assumes it is the same across the range, so `CalculateSlippage` and `DetectMEV` can be wrong for trades that would cross ticks in the real pool.
+- **`CompareProtocols`** reports slippage as `None` for Balancer and Stableswap.
+- **`AggregatePortfolio`** counts a Stableswap position as zero, with a warning, when its loss can't be computed.
+- **Value units differ:** `SimulatePriceMove` and `AnalyzePosition` report in token0, their Balancer counterparts in token1.
 
 **Primitive descriptions**
 

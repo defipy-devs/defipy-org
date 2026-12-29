@@ -2,7 +2,7 @@
 
 > DeFiPy is a Python SDK for modelling and analysing automated market maker (AMM) pools: Uniswap V2, Uniswap V3, Balancer weighted pools and Curve-style Stableswap. It runs exact pool math in memory on synthetic pools or on snapshots of real ones, returns typed dataclasses, and ships tool schemas and an MCP server for LLM agents. It is read-only on chain: it never signs or sends transactions.
 
-This file describes DeFiPy 2.2.5 (December 2026, Python 3.10 or later). The names, signatures and snippets below were checked against that release. If a documentation page disagrees with this file, check the installed package, for example with `inspect.signature`. Do not guess names: section "Names that do not exist" lists common wrong ones.
+This file describes DeFiPy 2.3.2 (December 2026, Python 3.10 or later). The names, signatures and snippets below were checked against that release. If a documentation page disagrees with this file, check the installed package, for example with `inspect.signature`. Do not guess names: section "Names that do not exist" lists common wrong ones.
 
 ### Install
 
@@ -53,7 +53,7 @@ upper = UniV3Helper().price_to_tick(3300) // spacing * spacing
 print(CheckTickRangeStatus().apply(lp, lower, upper).in_range)
 ```
 
-The other snapshot classes are `V2PoolSnapshot` (takes `pool_id`, `token0_name`, `token1_name`, `reserve0`, `reserve1` and an optional `total_supply`), `BalancerPoolSnapshot` (adds `weight0`, `weight1`, `pool_shares_init`) and `StableswapPoolSnapshot` (takes `token_names`, `reserves`, `A`). All take keyword arguments only.
+The other snapshot classes are `V2PoolSnapshot` (takes `pool_id`, `token0_name`, `token1_name`, `reserve0`, `reserve1` and an optional `total_supply`), `BalancerPoolSnapshot` (adds `weight0`, `weight1`, `pool_shares_init`, `fee`) and `StableswapPoolSnapshot` (takes `token_names`, `reserves`, `A`, `fee`). `fee` is optional and a fraction on those two (default 0.25% and 0.01%); on V3 it is in pips. All take keyword arguments only.
 
 You can also build a pool from its parts, which is what the docs tutorials do:
 
@@ -79,18 +79,18 @@ snapshot = provider.snapshot("uniswap_v2:0xB4e16d0168e52d35CaCD2c6185b44281Ec28C
 lp = StateTwinBuilder().build(snapshot)
 ```
 
-`snapshot()` also takes `block_number`, `lwr_tick` and `upr_tick` (V3) and `n_coins` (Stableswap). Balancer pools must have two tokens. V3 snapshots hold only the liquidity active at the current price.
+`snapshot()` also takes `block_number`, `lwr_tick` and `upr_tick` (V3) and `n_coins` (Stableswap). Balancer pools must have two tokens. Live Balancer and Stableswap twins charge the pool's own swap fee. V3 snapshots hold only the liquidity active at the current price, so `CalculateSlippage` and `DetectMEV` can be wrong for large trades that would cross ticks in the real pool. Pass `lwr_tick` and `upr_tick` only for V3 pairs whose tokens have equal decimals; for others, such as USDC/WETH, the twin can't be built.
 
 ### Analytics primitives
 
-All 21 import from `defipy`. They do not change the pool. Arguments of `.apply()`:
+All 21 import from `defipy`. They do not change the pool. Given a pool type that isn't listed for it, a primitive raises `UnsupportedPoolTypeError`, a `ValueError`. Balancer and Stableswap primitives take two-token pools only. Arguments of `.apply()`:
 
 - `AnalyzePosition`: `(lp, lp_init_amt, entry_x_amt, entry_y_amt, lwr_tick=None, upr_tick=None, holding_period_days=None)`. V2, V3.
 - `AnalyzeBalancerPosition`: `(lp, lp_init_amt, entry_base_amt, entry_opp_amt, holding_period_days=None)`. Balancer.
 - `AnalyzeStableswapPosition`: `(lp, lp_init_amt, entry_amounts, holding_period_days=None)`. Stableswap.
 - `SimulatePriceMove`: `(lp, price_change_pct, position_size_lp, lwr_tick=None, upr_tick=None)`. V2, V3.
 - `SimulateBalancerPriceMove`: `(lp, price_change_pct, lp_init_amt)`. Balancer.
-- `SimulateStableswapPriceMove`: `(lp, price_change_pct, lp_init_amt)`. Stableswap.
+- `SimulateStableswapPriceMove`: `(lp, price_change_pct, lp_init_amt)`. Stableswap, balanced pools only: raises `ValueError` if the pool is already off peg, as most live pools are.
 - `CheckPoolHealth`: `(lp, recent_window=20)`. V2, V3.
 - `DetectRugSignals`: `(lp, lp_concentration_threshold=0.9, tvl_floor=10.0)`. V2, V3.
 - `DetectFeeAnomaly`: `(lp, token_in, test_amount=None)`. V2.
@@ -101,8 +101,8 @@ All 21 import from `defipy`. They do not change the pool. Arguments of `.apply()
 - `EvaluateTickRanges`: `(lp, candidates, split_comparison=None)`, with `TickRangeCandidate(lwr_tick, upr_tick, name=None)`. V3.
 - `CompareFeeTiers`: `(candidates)`, with `FeeTierCandidate(lp, position_size_lp, lwr_tick, upr_tick, name=None)`. V3.
 - `CompareProtocols`: `(lp_a, lp_b, amount, token_in=None)`. All four protocols.
-- `CalculateSlippage`: `(lp, token_in, amount_in, lwr_tick=None, upr_tick=None)`. V2, V3.
-- `DetectMEV`: `(lp, token_in, amount_in, actual_output, lwr_tick=None, upr_tick=None)`. V2, V3.
+- `CalculateSlippage`: `(lp, token_in, amount_in)`. V2, V3.
+- `DetectMEV`: `(lp, token_in, amount_in, actual_output)`. V2, V3.
 - `AggregatePortfolio`: `(positions)`, a list of `PortfolioPosition(lp=..., lp_init_amt=..., entry_x_amt=..., entry_y_amt=...)`. All four; Stableswap positions use `entry_amounts=[...]` instead.
 - `FindBreakEvenPrice`: `(lp, lp_init_amt, fee_income, lwr_tick=None, upr_tick=None)`. V2, V3.
 - `FindBreakEvenTime`: `(lp, lp_init_amt, entry_x_amt, entry_y_amt, holding_period_days, lwr_tick=None, upr_tick=None)`. V2, V3.
@@ -111,19 +111,31 @@ All 21 import from `defipy`. They do not change the pool. Arguments of `.apply()
 
 These import from `defipy` too, but they modify `lp` in place. To try something without losing the original, work on `copy.deepcopy(lp)`. `user` is any account name string.
 
+```python
+import copy
+from defipy import LPQuote, Swap
+from defipy.twin import MockProvider, StateTwinBuilder
+
+lp = StateTwinBuilder().build(MockProvider().snapshot("eth_dai_v2"))
+eth = lp.factory.token_from_exchange[lp.name]["ETH"]
+fork = copy.deepcopy(lp)
+dai_out = Swap().apply(fork, eth, "user", 10)
+print(dai_out, LPQuote().get_price(fork, eth), LPQuote().get_price(lp, eth))  # only the fork's price moves
+```
+
 - `Join().apply(...)` seeds an empty pool. V2: `(lp, user, amount0, amount1)`. V3: add `lwr_tick, upr_tick`. Balancer: `(lp, user, pool_shares)`. Stableswap: `(lp, user, A)`.
 - `Swap().apply(...)`. V2 and V3: `(lp, token_in, user, amount_in)`. Balancer and Stableswap: `(lp, token_in, token_out, user, amount_in)`.
 - `AddLiquidity().apply(lp, token_in, user, amount_in)` and `RemoveLiquidity().apply(lp, token, user, amount)`. V3: add `lwr_tick, upr_tick`. On V2 and V3 you name one token and its amount, and the matching amount of the other token moves too.
 - `SwapDeposit().apply(lp, token_in, user, amount_in)` and `WithdrawSwap().apply(lp, token_out, user, amount_out)`: enter or leave with one token. V2 and V3 only. V3: add `lwr_tick, upr_tick`.
 
-`LPQuote` reads V2 and V3 pools and has no `.apply()`: use `LPQuote().get_price(lp, token)` (the price in the other token), `.get_reserve(lp, token)` or `.get_amount(lp, token, amount_in)`. `get_amount` on V2 leaves out the fee and price impact unless you construct `LPQuote(include_fee=True)`; on V3 it always includes them and needs ticks.
+`LPQuote` reads V2 and V3 pools and has no `.apply()`: use `LPQuote().get_price(lp, token)` (the price in the other token), `.get_reserve(lp, token)` or `.get_amount(lp, token, amount_in)`. `get_amount` on V2 leaves out the fee and price impact unless you construct `LPQuote(include_fee=True)`; on V3 it always includes them.
 
 ### Value of LP tokens (indexing)
 
 Two `LPQuote` methods convert between LP tokens and one token of the pair. They count a real exit: burn the LP tokens, then swap the other token at the pool's fee and price impact. Neither changes the pool.
 
 - `get_lp_from_amount(lp, token, amount)`: the LP tokens that redeem for `amount` of `token`. The constructor flags don't affect it.
-- `LPQuote(False).get_amount_from_lp(lp, token, lp_amount)`: the amount of `token` that `lp_amount` redeems for. With the default `LPQuote()`, the answer comes in the other token instead.
+- `LPQuote(False).get_amount_from_lp(lp, token, lp_amount)`: the amount of `token` that `lp_amount` redeems for. With the default `LPQuote()`, the answer comes in the other token instead. The fee and price impact are always included. On V3 it needs `lwr_tick` and `upr_tick`, and raises `ValueError` for all of the pool's in-range liquidity.
 
 Both take `lwr_tick, upr_tick` as last arguments, and on V3 they are required. `lp.get_liquidity_from_provider("user")` returns the LP tokens a user holds.
 
@@ -167,28 +179,16 @@ held = quote.get_amount_from_lp(child, iusdc, child.get_liquidity_from_provider(
 print(quote.get_amount_from_lp(parent, usdc, held))   # 99.4, after the fees of both pools
 ```
 
-```python
-import copy
-from defipy import LPQuote, Swap
-from defipy.twin import MockProvider, StateTwinBuilder
-
-lp = StateTwinBuilder().build(MockProvider().snapshot("eth_dai_v2"))
-eth = lp.factory.token_from_exchange[lp.name]["ETH"]
-fork = copy.deepcopy(lp)
-dai_out = Swap().apply(fork, eth, "user", 10)
-print(dai_out, LPQuote().get_price(fork, eth), LPQuote().get_price(lp, eth))  # only the fork's price moves
-```
-
 ### Rules that are easy to get wrong
 
 - Tokens are `ERC20` objects, not strings. V2 and V3: `lp.factory.token_from_exchange[lp.name]["ETH"]`. Balancer and Stableswap: `lp.vault.get_token("ETH")`.
 - Percentages are fractions, both in arguments and in `_pct` fields: 30% is `0.30`. `price_change_pct=30` means +3,000% and raises no error.
-- V2 and V3 position values are in token0 and prices are token0 in token1. In an ETH/DAI pool, `current_value`, `net_pnl` and `new_value` are in ETH, so a fall in the ETH price raises `new_value`. Balancer values are in the second token. Stableswap values count each token as 1.
+- V2 and V3 position values are in token0 and prices are token0 in token1. In an ETH/DAI pool, `current_value`, `net_pnl` and `new_value` are in ETH, so a fall in the ETH price raises `new_value`. Balancer values are in the second token. `AnalyzeStableswapPosition` counts each token as 1; `SimulateStableswapPriceMove` and `AssessDepegRisk` value the position in one token at the simulated price.
 - On V3 pools, always pass `lwr_tick` and `upr_tick` where they are listed, also for a full-range position. Leaving them out raises `TypeError`. For full range use `UniV3Utils.getMinTick(tick_spacing)` and `UniV3Utils.getMaxTick(tick_spacing)`.
 - Impermanent loss is negative in most results. `CompareProtocols` (`il_at_shock`) and `FindBreakEvenTime` (`current_il_drag`) report it as a positive number.
 - `AnalyzePosition` leaves uncollected fees out on V3, so `fee_income` is about zero there. The Balancer and Stableswap versions leave fees out too.
 - `net_pnl` compares with holding the entry tokens, not with the money first invested.
-- `AggregatePortfolio` adds Balancer values (second token) to Uniswap values (first token) without converting, so do not use its totals for a mix of the two.
+- `AggregatePortfolio` totals are in the first token, with Balancer values converted at the pool's price. All positions must share the same first token.
 - `EvaluateTickRanges` does not account for a range earning nothing once the price leaves it, so do not rely on its ranking alone when it puts a narrow range first.
 - `FindBreakEvenPrice` measures from the pool's current price. To measure from entry, build the pool at the entry price.
 - On twins from `LiveProvider`, `CheckPoolHealth` returns `None` for LP concentration and swap activity, because one block does not show them.
@@ -254,6 +254,6 @@ The MCP server is a script in the GitHub repository, not part of the PyPI packag
 
 ## Source and background
 
-- [Changelog](https://raw.githubusercontent.com/defipy-devs/defipy/main/CHANGELOG.md): results that changed in 2.2.4 and 2.2.5
+- [Changelog](https://raw.githubusercontent.com/defipy-devs/defipy/main/CHANGELOG.md): results that changed between 2.2.4 and 2.3.2
 - [DeFiPy on GitHub](https://github.com/defipy-devs/defipy): source code
 - [State Twins paper](https://arxiv.org/abs/2605.11522): the design behind the twins

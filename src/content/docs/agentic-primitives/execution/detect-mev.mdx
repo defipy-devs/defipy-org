@@ -5,7 +5,7 @@ description: "Post-trade MEV-extraction detector. Compares actual on-chain outpu
 
 `DetectMEV` is the **read-only**, stateless primitive that compares an *actual* on-chain swap output against the invariant-predicted *theoretical* output for the same trade against the same `lp` state. A gap above the threshold flags `likely_frontrun = True`.
 
-V2/V3 only — Balancer/Stableswap aren't supported in v1.
+V2/V3 only — Balancer/Stableswap raise `UnsupportedPoolTypeError`, a `ValueError`.
 
 :::caution[Caller is responsible for historical lp state]
 The primitive uses the `lp` it's given as the reference state. To detect MEV on a *historical* trade, the caller must supply `lp` reconstructed at the correct historical block — the primitive doesn't time-travel. Pass `lp` *as it was* immediately before the trade you're analyzing.
@@ -16,9 +16,9 @@ The primitive uses the `lp` it's given as the reference state. To detect MEV on 
 | Protocol | Required call shape |
 |---|---|
 | Uniswap V2 | `DetectMEV(frontrun_threshold_bps=50.0).apply(lp, token_in, amount_in, actual_output)` |
-| Uniswap V3 | `DetectMEV(frontrun_threshold_bps=50.0).apply(lp, token_in, amount_in, actual_output, lwr_tick, upr_tick)` |
-| Balancer | ❌ Not supported in v1 |
-| Stableswap | ❌ Not supported in v1 |
+| Uniswap V3 | `DetectMEV(frontrun_threshold_bps=50.0).apply(lp, token_in, amount_in, actual_output)` |
+| Balancer | ❌ Not supported |
+| Stableswap | ❌ Not supported |
 
 ## Constructor parameters
 
@@ -34,13 +34,17 @@ The primitive uses the `lp` it's given as the reference state. To detect MEV on 
 | `token_in` | `ERC20` | Token swapped in. Must be one of the pool's two tokens. |
 | `amount_in` | `float` | Trade size that produced `actual_output`. |
 | `actual_output` | `float` | The output the trader actually received (from chain). |
-| `lwr_tick`, `upr_tick` | `int` *(V3 only)* | Range the trade interacted with. |
+| `lwr_tick`, `upr_tick` | `int` *(optional)* | Not used; the pool's own ticks decide the result. Kept so that existing calls still work. |
 
 ## Mathematical contract
 
 Same comparison shape as [`DetectFeeAnomaly`](/agentic-primitives/pool-health/detect-fee-anomaly/) but inverted in framing: instead of asking *"does the pool's quote match the invariant at the stated fee?"*, this asks *"does the **executed** trade match what the invariant predicts on the pre-trade state?"*
 
-**Theoretical output** from `lp.get_amount_out(amount_in, token_in)` against the pre-trade state — what the trade *would* have produced absent MEV.
+**Theoretical output** from the pool's own quote against the pre-trade state, at its own fee and, on V3, across ticks — what the trade *would* have produced absent MEV.
+
+:::caution[Large trades on live V3 pools]
+A `LiveProvider` twin holds only the liquidity at the current price, so a large trade that crossed ticks in the real pool can look like extraction when it wasn't.
+:::
 
 **Extraction** as the gap:
 
@@ -99,6 +103,7 @@ result = DetectMEV().apply(
     actual_output=937.0,    # ~5% short
 )
 print(f"extraction_bps:      {result.extraction_bps:.2f}")
+print(f"direction:           {result.direction}")
 print(f"likely_frontrun:     {result.likely_frontrun}")
 ```
 

@@ -35,7 +35,7 @@ Sibling primitives handle the other AMM families:
 
 ## Mathematical contract
 
-V2/V3 closed-form IL via `UniswapImpLoss.calc_iloss(α)` where
+V2 (and full-range V3) closed-form IL via `UniswapImpLoss.calc_iloss(α)` where
 
 $$
 \mathrm{IL}(\alpha) = \frac{2\sqrt{\alpha}}{1 + \alpha} - 1, \qquad \alpha = \frac{p_{current}}{p_{entry}}
@@ -45,9 +45,9 @@ with `p` measured as token1-per-token0 (matches `lp.get_price(token0)`).
 
 **Numeraire:** token0 (e.g. ETH for an ETH/DAI pool). All values are token0-denominated.
 
-**V3 scaling.** For V3, the IL formula picks up a range factor `r = P_upper / P_lower`, and `calc_iloss` accepts `r` as a second argument. Outside the range the position behaves like a 100% allocation to one side; inside the range the closed form scales accordingly.
+**V3 ranges.** For V3, IL comes from the position's actual token amounts over `[lwr_tick, upr_tick]`, wherever the entry price sits in the range and also for moves that leave it. Tight ranges amplify IL; outside the range the position holds one token only. The entry price is worked out from the deposit and the range.
 
-**Paper-share entry vs settlement-share.** `UniswapImpLoss(lp, lp_init_amt)` exposes `x_tkn_init` / `y_tkn_init` — the **linear share** of current reserves entitled to `lp_init_amt`. This is the "paper value" — what the position is worth if it could be redeemed without moving the pool. Settlement value (running an internal `RebaseIndexToken` swap) is V2-only and crashes on V3 at 100% pool ownership with `ZeroDivisionError`; the primitive uses paper value to stay V2/V3-uniform.
+**Paper-share entry vs settlement-share.** `UniswapImpLoss(lp, lp_init_amt)` exposes `x_tkn_init` / `y_tkn_init` — the **linear share** of current reserves entitled to `lp_init_amt`. This is the "paper value" — what the position is worth if it could be redeemed without moving the pool. Settlement value (running an internal `RebaseIndexToken` swap) isn't defined on V3 at 100% pool ownership, where it raises `ValueError`; the primitive uses paper value to stay V2/V3-uniform.
 
 **Fee income isolation.** `fee_income = (il_with_fees − il_raw) · hold_value`. The gap between realized IL (from current vs hold values) and pure-price IL (from the closed form) is the fee contribution.
 

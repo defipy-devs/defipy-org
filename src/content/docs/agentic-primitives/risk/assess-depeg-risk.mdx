@@ -3,9 +3,9 @@ title: "AssessDepegRisk"
 description: "Closed-form depeg-risk quantification for a stableswap LP position. Stateless, non-mutating; reports IL across N depeg magnitudes with V2 comparison and reachability handling."
 ---
 
-`AssessDepegRisk` is the **read-only**, stateless primitive that quantifies how much a stableswap LP position would lose at a set of depeg magnitudes. It composes [`StableswapImpLoss`](https://github.com/defipy-devs/stableswappy) (which carries the closed-form IL math), enriches each scenario with absolute LP/hold values and a V2 comparison, and surfaces unreachable scenarios as `Optional[float]` rather than raising.
+`AssessDepegRisk` is the **read-only**, stateless primitive that quantifies how much a stableswap LP position would lose at a set of depeg magnitudes. It composes [`StableswapImpLoss`](https://github.com/defipy-devs/stableswappy) (which carries the IL math), enriches each scenario with absolute LP/hold values and a V2 comparison, and surfaces unreachable scenarios as `Optional[float]` rather than raising.
 
-Stableswap-only — V2/V3 raise `ValueError`. For V2/V3 price-move scenarios use [`SimulatePriceMove`](/agentic-primitives/price-scenarios/simulate-price-move/).
+Stableswap-only — other pool types raise `UnsupportedPoolTypeError`, a `ValueError`. For V2/V3 price-move scenarios use [`SimulatePriceMove`](/agentic-primitives/price-scenarios/simulate-price-move/).
 
 :::note[When to use `AssessDepegRisk` vs `SimulateStableswapPriceMove`]
 Both run on stableswap pools. Use `AssessDepegRisk` for the **risk surface** — N depeg magnitudes at once, with V2 baseline and reachability flags. Use [`SimulateStableswapPriceMove`](/agentic-primitives/price-scenarios/simulate-stableswap-price-move/) for a **single** projected price change, returning a richer single-scenario dataclass.
@@ -15,9 +15,9 @@ Both run on stableswap pools. Use `AssessDepegRisk` for the **risk surface** —
 
 | Protocol | Required call shape |
 |---|---|
-| Uniswap V2 | ❌ Raises `ValueError` — use `SimulatePriceMove` |
-| Uniswap V3 | ❌ Raises `ValueError` — use `SimulatePriceMove` |
-| Balancer | ❌ Not supported |
+| Uniswap V2 | ❌ Raises `UnsupportedPoolTypeError` — use `SimulatePriceMove` |
+| Uniswap V3 | ❌ Raises `UnsupportedPoolTypeError` — use `SimulatePriceMove` |
+| Balancer | ❌ Raises `UnsupportedPoolTypeError` |
 | Stableswap | `AssessDepegRisk().apply(lp, lp_init_amt, depeg_token, depeg_levels=None, compare_v2=True)` |
 
 ## Common parameters
@@ -32,7 +32,7 @@ Both run on stableswap pools. Use `AssessDepegRisk` for the **risk surface** —
 
 ## Math
 
-The closed-form expansion of the stableswap invariant — derived in `StableswapImpLoss` and composed here — proceeds in five steps. Following Cintra & Holloway 2023 and the Curve whitepaper as academic precursors; the *innovation* over those sources is the packaging as a stateless, typed primitive with explicit reachability semantics, not the derivation itself.
+The expansion of the stableswap invariant — derived in `StableswapImpLoss` and composed here — proceeds in five steps. Following Cintra & Holloway 2023 and the Curve whitepaper as academic precursors; the *innovation* over those sources is the packaging as a stateless, typed primitive with explicit reachability semantics, not the derivation itself.
 
 **1. Parameterize off-peg state by ε.** Let `x` and `y` be the two reserves; define
 
@@ -42,33 +42,33 @@ $$
 
 so `ε = 0` at peg and `|ε| < 1` everywhere reachable.
 
-**2. Expand the stableswap invariant** to relate the pool's value `S = x + y` to the invariant `D` at amplification coefficient `A`:
+**2. Expand the stableswap invariant** to relate the pool's value `S = x + y` to the invariant `D`. With `u = S/D − 1` and `Ann = 2A` (the pool's swap math uses `A·n`, with `n = 2`), the invariant becomes a cubic in `u`:
 
 $$
-u = \frac{S}{D} - 1 = \frac{\varepsilon^2}{(4A + 2)(1 - \varepsilon^2)}
+(1 - \varepsilon^2)\left(Ann \cdot u(1 + u)^2 + 2u + u^2\right) = \varepsilon^2
 $$
 
-**3. Off-peg price.** The marginal price `dy/dx` away from peg expands to
+**3. Off-peg price.** With `x` the larger reserve, the marginal price gives the depeg exactly:
 
 $$
-\delta \approx \frac{2\varepsilon}{\alpha + 1 + \varepsilon}, \qquad \alpha = A(1 - \varepsilon^2)^2
+\delta = \frac{x - y}{x\left(4 \cdot Ann \cdot x y^2 / D^3 + 1\right)}
 $$
 
 where `δ = 1 − price` is the depeg fraction the caller specifies.
 
-**4. Invert via fixed-point.** Given `δ`, solve for `ε` by fixed-point iteration on the relation in step 3 (~5 iterations to converge). Reachability bound: when no `|ε| < 1` satisfies a given `δ` for the pool's `A`, the depeg level is **unreachable** — `StableswapImpLoss` raises `DepegUnreachableError`, and `AssessDepegRisk` surfaces this as `il_pct = None`, `lp_value_at_depeg = None`, `hold_value_at_depeg = None` on the corresponding `DepegScenario`.
+**4. Invert by bisection.** `δ` rises with `ε`, so `ε` follows from `δ` by bisection. Reachability bound: when a given `δ` would need `|ε| > 0.95` at the pool's `A`, the depeg level is **unreachable** — `StableswapImpLoss` raises `DepegUnreachableError`, and `AssessDepegRisk` surfaces this as `il_pct = None`, `lp_value_at_depeg = None`, `hold_value_at_depeg = None` on the corresponding `DepegScenario`.
 
-**5. Closed-form IL.** With `ε` solved:
+**5. IL.** With `ε` solved:
 
 $$
-v_{LP} = S \cdot \left(1 - \frac{\delta(1 + \varepsilon)}{2}\right), \qquad v_{hold} = D \cdot \left(1 - \frac{\delta}{2}\right)
+v_{LP} = D(1 + u) \cdot \left(1 - \frac{\delta(1 + \varepsilon)}{2}\right), \qquad v_{hold} = D \cdot \left(1 - \frac{\delta}{2}\right)
 $$
 
 $$
 \mathrm{IL} = \frac{v_{LP} - v_{hold}}{v_{hold}}
 $$
 
-**V2 comparison.** Always computable regardless of stableswap reachability — at depeg `δ`, the V2 constant-product IL is the closed form `2√α/(1+α) − 1` evaluated at `α = 1 − δ`. The delta between V2 and stableswap IL at the same depeg is the **amplification benefit** for that scenario.
+**V2 comparison.** Always computable regardless of stableswap reachability — at depeg `δ`, the V2 constant-product IL is the closed form `2√α/(1+α) − 1` evaluated at `α = 1 − δ`. Stableswap IL is the larger of the two at the same depeg: amplification means the pool has to be drained much further to move the price.
 
 ## Example
 
@@ -104,17 +104,17 @@ protocol_type / n_assets:  stableswap / 2
 current_peg_deviation:     0.0
 
    depeg        il_pct      lp_value         v2_il
-      2%     -0.000814       98.9194     -0.000051
-      5%     -0.004843       97.0278     -0.000329
-     10%     -0.016972       93.3877     -0.001386
-     20%          None          None     -0.006192
-     50%          None          None     -0.057191`}</div>
+      2%     -0.000556       98.9450     -0.000051
+      5%     -0.003417       97.1669     -0.000329
+     10%     -0.012752       93.7885     -0.001386
+     20%     -0.043855       86.0531     -0.006192
+     50%     -0.214782       58.8914     -0.057191`}</div>
 
-The 20% and 50% scenarios are **unreachable** at `A=10` — the closed-form fixed-point has no `|ε| < 1` solution. Higher `A` makes more scenarios unreachable; lower `A` widens the reachable basin. The V2 comparison column is always populated since V2's IL is closed-form on any `α > 0`.
+All five scenarios are reachable at `A=10`. Higher `A` makes large depegs **unreachable**, and those rows print `None`: at `A=2000`, a 10% depeg already is. The V2 comparison column is always populated since V2's IL is closed-form on any `α > 0`.
 
 ## How this composes
 
-- Composes [`StableswapImpLoss`](https://github.com/defipy-devs/stableswappy) (stableswappy package) for the closed-form IL math; this primitive adds the multi-level scenario surface, V2 benchmarking, absolute LP/hold values, and unreachable-scenario handling.
+- Composes [`StableswapImpLoss`](https://github.com/defipy-devs/stableswappy) (stableswappy package) for the IL math; this primitive adds the multi-level scenario surface, V2 benchmarking, absolute LP/hold values, and unreachable-scenario handling.
 - Composed *into* by [`CompareProtocols`](/agentic-primitives/comparison/compare-protocols/) when one of the candidates is a stableswap pool — though `CompareProtocols` uses single-shock `StableswapImpLoss` directly rather than this primitive's full risk surface.
 
 ## See also

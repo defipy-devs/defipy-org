@@ -47,7 +47,9 @@ token symbol and call once per group, or rebase values externally before
 aggregation.
 ```
 
-This is intentional — the primitive surfaces the shape, the caller handles cross-numeraire conversion if needed.
+**Balancer conversion.** [`AnalyzeBalancerPosition`](/agentic-primitives/position-analysis/analyze-balancer-position/) reports in the second token, so its values are divided by the pool's spot price before they are added up. `PositionSummary.analysis` keeps the original result. Before v2.3 the values were added without converting, which made totals that include Balancer positions wrong.
+
+The mixed-token error is intentional — the primitive surfaces the shape, the caller handles cross-numeraire conversion if needed.
 
 **Stableswap unreachable-α propagation.** If [`AnalyzeStableswapPosition`](/agentic-primitives/position-analysis/analyze-stableswap-position/) returns `il_percentage = None` for a position (unreachable α), that position contributes `0.0` to portfolio totals and a note to `shared_exposure_warnings`.
 
@@ -97,9 +99,11 @@ print(f"pnl_ranking:         {result.pnl_ranking}")
 ```
 
 <div class="nb-output">{`numeraire:           ETH
-total_value:         204000.0000
-total_net_pnl:       20400.0000
-pnl_ranking:         ['V2 ETH/DAI', 'V3 ETH/DAI full-range', 'Balancer ETH/DAI 50/50']`}</div>
+total_value:         6000.0000
+total_net_pnl:       600.0000
+pnl_ranking:         ['V2 ETH/DAI', 'Balancer ETH/DAI 50/50', 'V3 ETH/DAI full-range']`}</div>
+
+Each position is worth 2,000 ETH (1,000 ETH plus 100,000 DAI at 100 DAI per ETH) and is 200 ETH ahead of holding, so the three tie in the ranking.
 
 ## How this composes
 

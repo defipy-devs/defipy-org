@@ -12,7 +12,7 @@ Comparison primitives answer *"which is better for my position?"* across choices
 
 ## Protocol coverage
 
-`CompareProtocols` is full cross-protocol; `CompareFeeTiers` is V3-only by definition (V2 has a single 30-bps fee, Bal/Ssw don't have fee tiers). Where Bal/Ssw show up as Partial below, the gap is `slippage_at_amount` returning `None` because [`CalculateSlippage`](/agentic-primitives/execution/calculate-slippage/) is V2/V3-only in v2.0 — IL is still computed.
+`CompareProtocols` is full cross-protocol; `CompareFeeTiers` is V3-only by definition (V2 has a single 30-bps fee, Bal/Ssw don't have fee tiers). Where Bal/Ssw show up as Partial below, the gap is `slippage_at_amount` returning `None` because [`CalculateSlippage`](/agentic-primitives/execution/calculate-slippage/) is V2/V3-only — IL is still computed.
 
 | Protocol | Coverage | Notes |
 |---|---|---|
@@ -21,7 +21,7 @@ Comparison primitives answer *"which is better for my position?"* across choices
 | Balancer | Partial | Accepted as candidate in `CompareProtocols`; `slippage_at_amount` returns `None` because `CalculateSlippage` is Uniswap-only. IL still computed. |
 | Stableswap | Partial | Same shape as Balancer — accepted in `CompareProtocols`, slippage degrades to `None`. |
 
-Slippage gap closes when `CalculateSlippage` extensions land for Balancer/Stableswap (Bucket A / v2.3).
+Slippage gap closes when `CalculateSlippage` extensions land for Balancer/Stableswap in a future release.
 
 ## MCP tool exposure
 

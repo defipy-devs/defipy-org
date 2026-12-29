@@ -17,8 +17,8 @@ V2/V3 only.
 |---|---|
 | Uniswap V2 | `FindBreakEvenTime(blocks_per_day=7200).apply(lp, lp_init_amt, entry_x_amt, entry_y_amt, holding_period_days)` |
 | Uniswap V3 | `FindBreakEvenTime(blocks_per_day=7200).apply(lp, lp_init_amt, entry_x_amt, entry_y_amt, holding_period_days, lwr_tick, upr_tick)` |
-| Balancer | ❌ Deferred (v2.3) — same derivation gap as `FindBreakEvenPrice` |
-| Stableswap | ❌ Deferred (v2.3) |
+| Balancer | ❌ Planned — same derivation gap as `FindBreakEvenPrice` |
+| Stableswap | ❌ Planned |
 
 ## Constructor parameters
 
@@ -83,6 +83,7 @@ print(f"current_il_drag:         {result.current_il_drag:.4f}")
 print(f"fee_income_to_date:      {result.fee_income_to_date:.4f}")
 print(f"fee_rate_per_day:        {result.fee_rate_per_day:.4f}")
 print(f"days_to_break_even:      {result.days_to_break_even}")
+print(f"blocks_to_break_even:    {result.blocks_to_break_even}")
 print(f"already_broken_even:     {result.already_broken_even}")
 print(f"diagnosis:               {result.diagnosis}")
 ```

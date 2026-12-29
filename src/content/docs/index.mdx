@@ -11,7 +11,7 @@ import { Card, CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/comp
 - [BalancerPy](https://github.com/defipy-devs/balancerpy)
 - [StableswapPy](https://github.com/defipy-devs/stableswappy)
 
-New here? The [Quick Start](/quick/) walks through the essential Core Primitives — pool setup, `Join`, `Swap` — protocol by protocol. For onchain event access, use [LiveProvider](/live-provider/), which demonstrates the [State Twin concept](/twin-concept/). The [fork-and-evaluate worked example](/fork-evaluate/) is the canonical v2.1 demonstration of the pattern against live mainnet state.
+New here? The [Quick Start](/quick/) walks through the essential Core Primitives — pool setup, `Join`, `Swap` — protocol by protocol. For onchain event access, use [LiveProvider](/live-provider/), which demonstrates the [State Twin concept](/twin-concept/). The [fork-and-evaluate worked example](/fork-evaluate/) is the canonical demonstration of the pattern against live mainnet state.
 
 > 📄 Research Paper: <a href="https://arxiv.org/abs/2605.11522"><img src="https://img.shields.io/badge/arXiv-2605.11522-b31b1b.svg" alt="arXiv" style="display: inline; vertical-align: middle;" /></a> &nbsp;·&nbsp; 📚 Legacy Docs: [defipy.readthedocs.io](https://defipy.readthedocs.io/en/latest/)
 
@@ -31,7 +31,7 @@ New here? The [Quick Start](/quick/) walks through the essential Core Primitives
   <LinkCard
     title="🔧 Executing swaps & liquidity?"
     href="/core-primitives/"
-    description="Cross-protocol execution primitives: Join, Swap, AddLiquidity, SwapDeposit, LPQuote. Unified interface across Uniswap V2, V3, Balancer, and Stableswap."
+    description="Cross-protocol execution primitives: Join, Swap, AddLiquidity, SwapDeposit, LPQuote. One interface; SwapDeposit and LPQuote are Uniswap-only."
   />
   <LinkCard
     title="📐 Learning the math?"
@@ -73,7 +73,7 @@ print(f"IL %:         {result.il_percentage:.4f}")
 print(f"Current val:  {result.current_value:.4f}")
 ```
 
-`MockProvider` ships canonical synthetic pools; `StateTwinBuilder` turns a snapshot into a usable exchange object; any primitive runs against it. The same pattern works against live chain state via `LiveProvider` — the primitives don't care where the pool state came from:
+`MockProvider` ships canonical synthetic pools; `StateTwinBuilder` turns a snapshot into a usable exchange object; any primitive that supports the pool type runs against it (see the [support table](/agentic-primitives/)). The same pattern works against live chain state via `LiveProvider` — the primitives don't care where the pool state came from:
 
 ```python
 from defipy.twin import LiveProvider, StateTwinBuilder
