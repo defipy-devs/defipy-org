@@ -116,15 +116,15 @@ tkn_in = dai
 res = Swap(Proc.SWAPIN).apply(lp, tkn_in, tkn_out, user_nm, amt_tkn_out)
 lp.summary()
 
-print(f"{amt_tkn_out} {tkn_out.token_name} was swapped into {res['tkn_in_amt']} {tkn_in.token_name}")
+print(f"{res['tkn_in_amt']} {tkn_in.token_name} was swapped into {amt_tkn_out} {tkn_out.token_name}")
 ```
 
 <div class="nb-output">{`Balancer Exchange: DAI-WETH (LP)
-Reserves: DAI = 9998136.750149786, WETH = 67741.75437414162
+Reserves: DAI = 10021863.249850214, WETH = 67701.75437414162
 Weights: DAI = 0.2, WETH = 0.8
 Pool Shares: 100 
 
-20 WETH was swapped into 11863.249850213939 DAI`}</div>
+11863.249850213939 DAI was swapped into 20 WETH`}</div>
 
 ### 📘 AddLiquidity (based on token amounts)
 
@@ -150,11 +150,11 @@ print(f"{amt_tkn_in} {tkn_in.token_name} was added resulting in anadditional {re
 ```
 
 <div class="nb-output">{`Balancer Exchange: DAI-WETH (LP)
-Reserves: DAI = 9998136.750149786, WETH = 67766.75437414162
+Reserves: DAI = 10021863.249850214, WETH = 67726.75437414162
 Weights: DAI = 0.2, WETH = 0.8
-Pool Shares: 100.0295080381873 
+Pool Shares: 100.02952547167904
 
-25 WETH was added resulting in anadditional 0.029508038187306896 LP shares`}</div>
+25 WETH was added resulting in anadditional 0.02952547167903997 LP shares`}</div>
 
 ### 📘 AddLiquidity (based on LP share amounts)
 
@@ -180,8 +180,8 @@ print(f"{amt_shares_in} LP shares were added resulting in an additional {res['tk
 ```
 
 <div class="nb-output">{`Balancer Exchange: DAI-WETH (LP)
-Reserves: DAI = 9998136.750149786, WETH = 76342.67577167299
+Reserves: DAI = 10021863.249850214, WETH = 76297.61223753526
 Weights: DAI = 0.2, WETH = 0.8
-Pool Shares: 110.0295080381873 
+Pool Shares: 110.02952547167904
 
-10 LP shares were added resulting in an additional 8575.921397531378 WETH`}</div>
+10 LP shares were added resulting in an additional 8570.857863393638 WETH`}</div>

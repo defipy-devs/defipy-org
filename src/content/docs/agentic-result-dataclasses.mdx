@@ -11,75 +11,75 @@ Every agentic primitive returns a typed dataclass — no raw tuples, no dicts, n
   - Fields: `current_value`, `hold_value`, `il_percentage`, `il_with_fees`, `fee_income`, `net_pnl`, `real_apr`, `diagnosis`
 
 - `BalancerPositionAnalysis` — returned by `AnalyzeBalancerPosition`
-  - Fields: `current_value`, `hold_value`, `il_percentage`, `net_pnl`, `weight_base`, `weight_opp`, `real_apr`, `diagnosis`
+  - Fields: `base_tkn_name`, `opp_tkn_name`, `base_weight`, `current_value`, `hold_value`, `il_percentage`, `il_with_fees`, `fee_income`, `net_pnl`, `real_apr`, `diagnosis`, `alpha`
 
 - `StableswapPositionAnalysis` — returned by `AnalyzeStableswapPosition`
-  - Fields: `current_value`, `hold_value`, `il_percentage`, `net_pnl`, `A`, `alpha`, `real_apr`, `diagnosis`
+  - Fields: `token_names`, `A`, `current_value`, `hold_value`, `il_percentage`, `il_with_fees`, `fee_income`, `net_pnl`, `real_apr`, `diagnosis`, `alpha`, `per_token_init`, `per_token_current`
 
 **Price Scenarios**
 
 - `PriceMoveScenario` — returned by `SimulatePriceMove`
-  - Fields: `projected_value`, `projected_hold_value`, `projected_il_percentage`, `projected_net_pnl`, `price_change_pct`
+  - Fields: `new_price_ratio`, `new_value`, `il_at_new_price`, `fee_projection`, `value_change_pct`
 
 - `BalancerPriceMoveScenario` — returned by `SimulateBalancerPriceMove`
-  - Fields: `projected_value`, `projected_hold_value`, `projected_il_percentage`, `projected_net_pnl`, `price_change_pct`, `weight_base`, `weight_opp`
+  - Fields: `base_tkn_name`, `opp_tkn_name`, `base_weight`, `new_price_ratio`, `new_value`, `il_at_new_price`, `fee_projection`, `value_change_pct`
 
 - `StableswapPriceMoveScenario` — returned by `SimulateStableswapPriceMove`
-  - Fields: `projected_value`, `projected_hold_value`, `projected_il_percentage`, `projected_net_pnl`, `price_change_pct`, `A`
+  - Fields: `token_names`, `A`, `new_price_ratio`, `new_value`, `il_at_new_price`, `fee_projection`, `value_change_pct`
 
 **Pool Health**
 
 - `PoolHealth` — returned by `CheckPoolHealth`
-  - Fields: `version`, `token0_name`, `token1_name`, `spot_price`, `reserve0`, `reserve1`, `total_liquidity`, `tvl_in_token0`, `total_fee0`, `total_fee1`, `num_swaps`, `fee_accrual_rate_recent`, `num_lps`, `top_lp_share_pct`, `has_activity`
+  - Fields: `version`, `token0_name`, `token1_name`, `spot_price`, `reserve0`, `reserve1`, `total_liquidity`, `tvl_in_token0`, `total_fee0`, `total_fee1`, `num_swaps`, `fee_accrual_rate_recent`, `num_lps`, `top_lp_share_pct`, `has_activity`, `fee_pips`, `tvl_in_token1`, `tick_current`
 
 - `RugSignalReport` — returned by `DetectRugSignals`
   - Fields: `tvl_suspiciously_low`, `single_sided_concentration`, `inactive_with_liquidity`, `signals_detected`, `risk_level`, `details`, `pool_health`
 
 - `FeeAnomalyResult` — returned by `DetectFeeAnomaly`
-  - Fields: see source at `defipy.utils.data.FeeAnomalyResult`
+  - Fields: `stated_fee_bps`, `test_amount`, `theoretical_output`, `actual_output`, `discrepancy_bps`, `direction`, `anomaly_detected`
 
 **Risk**
 
 - `TickRangeStatus` — returned by `CheckTickRangeStatus`
-  - Fields: see source at `defipy.utils.data.TickRangeStatus`
+  - Fields: `current_tick`, `lower_tick`, `upper_tick`, `pct_to_lower`, `pct_to_upper`, `in_range`, `range_width_pct`
 
 - `DepegRiskAssessment` — returned by `AssessDepegRisk`
-  - Fields: see source at `defipy.utils.data.DepegRiskAssessment`
+  - Fields: `depeg_token`, `protocol_type`, `n_assets`, `current_peg_deviation`, `scenarios`
 
 **Optimization**
 
 - `DepositSplitResult` — returned by `OptimalDepositSplit`
-  - Fields: see source at `defipy.utils.data.DepositSplitResult`
+  - Fields: `token_in_name`, `amount_in`, `optimal_fraction`, `swap_amount_in`, `swap_amount_out`, `deposit_amount_in`, `deposit_amount_out`, `expected_lp_tokens`, `slippage_cost`, `slippage_pct`
 
 - `RebalanceCostReport` — returned by `EvaluateRebalance`
-  - Fields: see source at `defipy.utils.data.RebalanceCostReport`
+  - Fields: `token_out_name`, `position_size_lp`, `current_value`, `withdrawal_direct_out`, `withdrawal_swap_amount_in`, `withdrawal_swap_amount_out`, `withdrawal_total_out`, `withdrawal_slippage_cost`, `withdrawal_slippage_pct`, `redeposit_swap_amount_in`, `redeposit_swap_amount_out`, `redeposit_slippage_cost`, `redeposit_slippage_pct`, `expected_lp_tokens_after`, `total_slippage_cost`, `total_slippage_pct`, `lp_delta`
 
 - `TickRangeEvaluation` — returned by `EvaluateTickRanges`
-  - Fields: see source at `defipy.utils.data.TickRangeEvaluation`
+  - Fields: `price_shock`, `ranges`, `fee_per_il_rank`, `optimal_range`, `split_vs_single`
 
 **Comparison**
 
 - `FeeTierComparison` — returned by `CompareFeeTiers`
-  - Fields: see source at `defipy.utils.data.FeeTierComparison`
+  - Fields: `numeraire`, `pair`, `tiers`, `ranking_by_observed_fee_yield`, `ranking_by_tvl`, `notes`
 
 - `ProtocolComparison` — returned by `CompareProtocols`
-  - Fields: see source at `defipy.utils.data.ProtocolComparison`
+  - Fields: `price_shock`, `amount`, `token_in_name`, `pool_a`, `pool_b`, `il_advantage`, `slippage_advantage`, `notes`
 
 **Execution**
 
 - `SlippageAnalysis` — returned by `CalculateSlippage`
-  - Fields: see source at `defipy.utils.data.SlippageAnalysis`
+  - Fields: `spot_price`, `execution_price`, `slippage_pct`, `slippage_cost`, `price_impact_pct`, `max_size_at_1pct`
 
 - `MEVDetectionResult` — returned by `DetectMEV`
-  - Fields: see source at `defipy.utils.data.MEVDetectionResult`
+  - Fields: `amount_in`, `token_in_name`, `theoretical_output`, `actual_output`, `extraction_amount`, `extraction_pct`, `extraction_bps`, `direction`, `likely_frontrun`
 
 **Portfolio**
 
 - `PortfolioAnalysis` — returned by `AggregatePortfolio`
-  - Fields: `numeraire`, `total_value`, `total_hold_value`, `total_net_pnl`, `total_fees`, `pnl_ranking`, `shared_exposure_warnings`, `positions`
+  - Fields: `numeraire`, `total_value`, `total_hold_value`, `total_fees`, `total_net_pnl`, `positions`, `pnl_ranking`, `shared_exposure_warnings`
 
 - `PortfolioPosition` — input dataclass for `AggregatePortfolio`
-  - Fields: `lp`, `lp_init_amt`, `entry_x_amt`, `entry_y_amt`, `entry_amounts`, `holding_period_days`, `name`
+  - Fields: `lp`, `lp_init_amt`, `entry_x_amt`, `entry_y_amt`, `entry_amounts`, `lwr_tick`, `upr_tick`, `name`, `holding_period_days`
 
 - `PositionSummary` — per-position entry inside `PortfolioAnalysis.positions`
   - Fields: `name`, `protocol`, `net_pnl`, `il_percentage`, `fee_income`, `tokens`, `analysis`
@@ -87,13 +87,11 @@ Every agentic primitive returns a typed dataclass — no raw tuples, no dicts, n
 **Break-Even**
 
 - `BreakEvenAlphas` — returned by `FindBreakEvenPrice`
-  - Fields: see source at `defipy.utils.data.BreakEvenAlphas`
+  - Fields: `break_even_alpha_down`, `break_even_alpha_up`, `break_even_price_down`, `break_even_price_up`, `fee_to_entry_ratio`, `upside_hedged`
 
 - `BreakEvenTime` — returned by `FindBreakEvenTime`
-  - Fields: see source at `defipy.utils.data.BreakEvenTime`
+  - Fields: `current_il_drag`, `fee_income_to_date`, `fee_rate_per_day`, `days_to_break_even`, `blocks_to_break_even`, `already_broken_even`, `diagnosis`
 
-:::note
-Fields listed as "see source" will be expanded with full field documentation when autodoc is wired in a follow-up pass. The dataclasses whose fields are listed inline above are the most commonly used and were verified during the category notebook drafting.
-:::
+The nested types are `RangeMetrics` (`TickRangeEvaluation.ranges`), `DepegScenario` (`DepegRiskAssessment.scenarios`), `FeeTierMetrics` (`FeeTierComparison.tiers`) and `ProtocolMetrics` (`ProtocolComparison.pool_a` and `pool_b`), all in `defipy.utils.data`.
 
 For the primitive that returns each dataclass, see [Agentic Primitives](/agentic-primitives/).

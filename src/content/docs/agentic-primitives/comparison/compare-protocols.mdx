@@ -36,8 +36,8 @@ The signature is uniform; what diverges is **which output fields are populated**
 |---|---|---|---|
 | Uniswap V2 | Always populated | Always populated | |
 | Uniswap V3 | Conditional — `None` when `price_shock > v3_range_pct` | Always populated | Out-of-range regime: position has exited the active tick range. |
-| Balancer | Always populated | Always `None` (v2.0) | [`CalculateSlippage`](/agentic-primitives/execution/calculate-slippage/) is V2/V3-only; Balancer slippage closes once Bucket A lands. |
-| Stableswap | Conditional — `None` on `DepegUnreachableError` | Always `None` (v2.0) | High `A` + large shock can produce unreachable target state. |
+| Balancer | Always populated | Always `None` | [`CalculateSlippage`](/agentic-primitives/execution/calculate-slippage/) is V2/V3-only. |
+| Stableswap | Conditional — `None` on `DepegUnreachableError` | Always `None` | High `A` + large shock can produce unreachable target state. |
 
 ## Mathematical contract
 

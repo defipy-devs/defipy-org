@@ -7,7 +7,7 @@ description: "Threshold-based rug-pull signal detector. Depth-chains over CheckP
 
 The primitive surfaces signals; the verdict belongs to the caller. There's no `is_rug = True` flag — that would be evaluative; `risk_level` is descriptive.
 
-V2 / V3 only (composed over `CheckPoolHealth`'s scope).
+V2 / V3 only (composed over `CheckPoolHealth`'s scope). Balancer and Stableswap raise `UnsupportedPoolTypeError`, a `ValueError`.
 
 ## Signature at a glance
 

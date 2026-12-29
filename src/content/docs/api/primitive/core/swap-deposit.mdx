@@ -6,7 +6,7 @@ description: "Single-sided deposit (zap-in) for V2/V3. Computes the optimal swap
 Convert a single-token holding into a balanced LP position in one shot. `SwapDeposit` is a **mutating** dispatch primitive that internally swaps an *optimal fraction* of the input, then deposits the resulting two-sided balance. **V2/V3 only** — see the architectural reason below.
 
 :::note[When to use `SwapDeposit` vs (`Swap` + `AddLiquidity`)]
-The pair `Swap` then [`AddLiquidity`](/api/primitive/core/add-liquidity/) gives you control over the swap fraction. `SwapDeposit` does it in one shot with the optimal fraction computed internally — closed-form for V2 (a quadratic accounting for the 0.3% fee), numeric optimization on `[0.35, 0.65]` for V3 (`scipy.optimize.minimize`, Nelder-Mead). Use the pair when you want a custom fraction; use `SwapDeposit` when you want zero dust and don't care about the exact split.
+The pair `Swap` then [`AddLiquidity`](/api/primitive/core/add-liquidity/) gives you control over the swap fraction. `SwapDeposit` does it in one shot with the optimal fraction computed internally — closed-form for V2 (a quadratic accounting for the 0.3% fee), a numeric solve for V3 (`scipy.optimize.brentq`). Use the pair when you want a custom fraction; use `SwapDeposit` when you want zero dust and don't care about the exact split.
 :::
 
 :::note[When to use `SwapDeposit` vs `OptimalDepositSplit`]
@@ -57,7 +57,7 @@ The closed-form quadratic lives at `SwapDeposit._calc_univ2_deposit_portion`. It
 
 ### Uniswap V3
 
-V3 doesn't admit a closed-form solution because the in-range liquidity-to-amount relationship varies with the sqrt-price across the range. The dispatcher uses `scipy.optimize.minimize(method='Nelder-Mead', bounds=[(0.35, 0.65)])` to find the optimal swap fraction numerically, then:
+V3 doesn't admit a closed-form solution because the in-range liquidity-to-amount relationship varies with the sqrt-price across the range. The dispatcher finds the swap fraction numerically, with `scipy.optimize.brentq` on `[0, 1]`, so that what is left and what the swap returns fit the range at the price after the swap. It follows the swap across ticks. Then:
 
 1. Swap that fraction of `token_in`.
 2. Compute the in-range liquidity `L` from the post-swap balance using `UniV3Helper.calc_Lx` / `calc_Ly`.
@@ -78,15 +78,15 @@ upr_tick = UniV3Utils.getMaxTick(tick_spacing)
 deposited = SwapDeposit().apply(lp, dai, "user", 1000, lwr_tick, upr_tick)
 ```
 
-:::caution[Numerical solve, not closed-form]
-The V3 solve is bounded to `[0.35, 0.65]` and stops at `tol=1e-8`. For tight ranges or extreme sqrt-prices, the optimum can sit at a boundary — there's no warning emitted, but the dust will be larger than the V2 closed-form gives. Spot-check the residual if you're scripting against thin ranges.
+:::note[Ranges that aren't centred on the price]
+Any range works, including one that the current price is outside of; the swap fraction is then 0 or 1. Before v2.2.5, ranges that weren't centred on the price could take in many times the amount given.
 :::
 
 ### Why no Balancer/Stableswap section
 
 `SwapDeposit` exists because V2/V3 deposits at the pool level need balanced two-sided amounts — providing a single token requires a manual swap step first. **Balancer and Stableswap don't have this constraint:** [`AddLiquidity`](/api/primitive/core/add-liquidity/) already accepts a single-token-in call shape and the pool math handles the imbalance against the invariant directly. There's no swap-then-deposit pattern to abstract because the underlying primitive already does what you'd want.
 
-The dispatcher reflects this — the `defipy.process.deposit` namespace re-exports only `uniswappy.process.deposit.SwapDeposit`, so calling `SwapDeposit().apply(lp, ...)` against a `BalancerExchange` or `StableswapExchange` will fail at the version check (no `.version` attribute on those exchanges). Use [`AddLiquidity`](/api/primitive/core/add-liquidity/) for those protocols.
+The dispatcher reflects this — the `defipy.process.deposit` namespace re-exports only `uniswappy.process.deposit.SwapDeposit`, so calling `SwapDeposit().apply(lp, ...)` against a `BalancerExchange` or `StableswapExchange` raises `AttributeError` (those exchanges don't have the attributes it reads). Use [`AddLiquidity`](/api/primitive/core/add-liquidity/) for those protocols.
 
 ## How `SwapDeposit` interacts with the rest of the pipeline
 

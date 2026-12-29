@@ -154,8 +154,8 @@ Real Reserves:   ETH = 999999999999999999457, DAI = 99999999999999999999457
 Gross Liquidity: 10000000000000000000000 
 
 Exchange ETH-DAI (LP)
-Real Reserves:   ETH = 989999999999999967775, DAI = 99999999999999999999457
-Gross Liquidity: 9949799447405356417024`}</div>
+Real Reserves:   ETH = 990000000000000000331, DAI = 99999999999999999999457
+Gross Liquidity: 9949799447405356580864`}</div>
 
 ### 2. Check quotes
 
@@ -197,8 +197,8 @@ print(f'{UniV3Helper().dec2gwei(1)} {eth.token_name} token is worth {amt_dai} {d
 print(f'{UniV3Helper().dec2gwei(1)} {dai.token_name} token is worth {amt_eth} {eth.token_name} after swap fees')
 ```
 
-<div class="nb-output">{`1000000000000000000 ETH token is worth 9969900600093062.0 DAI after swap fees
-1000000000000000000 DAI token is worth 9.960069810398763e+19 ETH after swap fees`}</div>
+<div class="nb-output">{`1000000000000000000 ETH token is worth 9969900600091017 DAI after swap fees
+1000000000000000000 DAI token is worth 99600698103990321649 ETH after swap fees`}</div>
 
 ```python
 amt_eth = LPQuote(False).get_amount_from_lp(lp, eth, UniV3Helper().dec2gwei(1), lwr_tick, upr_tick)
@@ -208,4 +208,4 @@ print(f'{UniV3Helper().dec2gwei(1)} LP token is worth {amt_dai} {dai.token_name}
 ```
 
 <div class="nb-output">{`1000000000000000000 LP token is worth 1.9969005990709152e+17 ETH
-1000000000000000000 LP token is worth 1.9905136039497507e+19 DAI`}</div>
+1000000000000000000 LP token is worth 1.9969005990711927e+19 DAI`}</div>

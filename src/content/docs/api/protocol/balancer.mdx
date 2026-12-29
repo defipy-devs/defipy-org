@@ -17,10 +17,10 @@ Per-class detail pages with full signature / parameter / method documentation ar
 
 | Class | Module | Purpose |
 |---|---|---|
-| `BalancerFactory` | `balancerpy.cpt.factory` | Deploys weighted pools. |
-| `BalancerExchange` | `balancerpy.cpt.exchg` | The pool — token reserves, normalized weights, swap fee, pool-share supply. |
-| `BalancerExchangeData` | `balancerpy.cpt.exchg` | Configuration object passed to the factory. |
-| `BalancerVault` | `balancerpy.cpt.vault` | Vault holding pool's underlying tokens. Exchange tokens via `vault.get_token(name)`. |
+| `BalancerFactory` | `balancerpy.cwpt.factory` | Deploys weighted pools. |
+| `BalancerExchange` | `balancerpy.cwpt.exchg` | The pool — token reserves, normalized weights, swap fee, pool-share supply. |
+| `BalancerExchangeData` | `balancerpy.utils.data` | Configuration object passed to the factory: vault, symbol, address and an optional swap `fee`. |
+| `BalancerVault` | `balancerpy.vault` | Vault holding pool's underlying tokens. Exchange tokens via `vault.get_token(name)`. |
 
 ### Math and analytics
 
@@ -31,8 +31,8 @@ Per-class detail pages with full signature / parameter / method documentation ar
 ## Conventions
 
 - **Weights are normalized.** The 50/50 ETH/DAI pool has `tkn_weights = {'ETH': 0.5, 'DAI': 0.5}`. Asymmetric weighting (80/20, 95/5, etc.) is supported.
-- **`SWAP_FEE` is 0.25%** by default — set on `BalancerExchange` at module load. Compare to V2's 30 bps.
-- **`get_price` bakes in the fee.** `pool.get_price(base, opp)` applies the SWAP_FEE scale factor — correct for trade sizing, *wrong* for IL analysis. Compute fee-free spot manually: `(b_opp / w_opp) / (b_base / w_base)`.
+- **The swap fee is per pool**, and 0.25% by default. Set it with `BalancerExchangeData(..., fee=0.003)`, a fraction; read it from `pool.fee`. Compare to V2's 30 bps.
+- **`get_price` bakes in the fee.** `pool.get_price(base, opp)` applies the pool's fee — correct for trade sizing, *wrong* for IL analysis. Compute fee-free spot manually: `(b_opp / w_opp) / (b_base / w_base)`.
 - **2-asset only in v1.** N-asset weighted pools are supported by Balancer the protocol, but DeFiPy's IL math and analytics primitives are 2-asset for now.
 - **Tokens accessed via the vault.** Unlike V2/V3 where `lp.factory.token_from_exchange[lp.name][lp.token0]` returns the ERC20, Balancer uses `lp.vault.get_token(name)`.
 

@@ -27,18 +27,18 @@ The stableswap flat-curve regime around peg means small price deviations can pro
 
 ## Mathematical contract
 
-Composes [`StableswapImpLoss`](https://github.com/defipy-devs/stableswappy) for the closed-form IL math via the ε ↔ δ derivation over the stableswap invariant. Same primitive composition pattern as [`AssessDepegRisk`](/agentic-primitives/risk/assess-depeg-risk/) — see that page for the full derivation walkthrough.
+Composes [`StableswapImpLoss`](https://github.com/defipy-devs/stableswappy) for the IL math via the ε ↔ δ derivation over the stableswap invariant. Same primitive composition pattern as [`AssessDepegRisk`](/agentic-primitives/risk/assess-depeg-risk/) — see that page for the full derivation walkthrough.
 
 **Numeraire:** peg (1:1 across tokens). All values are denominated at peg — stableswap's natural numeraire (no divergence ⇒ tokens equivalent in value), matching `StableswapImpLoss.hold_value()`. Callers wanting a non-peg numeraire rebase manually.
 
-**At-peg short-circuit.** When the pool's implied `|1 − dydx| < 1e-12`, the primitive treats it as perfectly balanced and skips the fixed-point IL computation:
+**At-peg short-circuit.** When the pool's implied `|1 − dydx| < 1e-12`, the primitive treats it as perfectly balanced and skips the IL solver:
 
 - `il_percentage = 0.0`
 - `diagnosis = "at_peg"`
 
 Both for performance and to avoid the `ε = 0` degenerate case bouncing through the solver.
 
-**Unreachable-alpha handling.** At high `A`, small `|1 − α|` shocks may be unreachable (`|ε| ≥ 0.95` or wherever the solver bounds it). When the current pool state implies such an alpha, the primitive catches `DepegUnreachableError` and returns:
+**Unreachable-alpha handling.** At high `A`, small `|1 − α|` shocks may be unreachable (`|ε| > 0.95`). When the current pool state implies such an alpha, the primitive catches `DepegUnreachableError` and returns:
 
 - `il_percentage = None`
 - `net_pnl = None`
@@ -86,13 +86,13 @@ print(f"diagnosis:      {result.diagnosis}")
 <div class="nb-output">{`token_names:    ['USDC', 'DAI']
 A:              10
 alpha:          0.990934
-current_value:  199966.455457
+current_value:  199977.238383
 hold_value:     200000.0000
-il_percentage:  -0.00016772
-net_pnl:        -33.544543
+il_percentage:  -0.00011381
+net_pnl:        -22.761617
 diagnosis:      il_dominant`}</div>
 
-A 1% off-peg drift at `A = 10` produces ~0.017% IL on a $200k position — small in absolute terms, but flagged as `il_dominant` because there are no fees in this scenario to compensate.
+A 1% off-peg drift at `A = 10` produces ~0.011% IL on a $200k position — small in absolute terms, but flagged as `il_dominant` because there are no fees in this scenario to compensate.
 
 ## How this composes
 

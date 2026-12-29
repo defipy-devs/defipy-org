@@ -5,7 +5,7 @@ description: "Pool-level health snapshot — TVL, reserves, LP count, top-LP con
 
 `CheckPoolHealth` is a **read-only**, stateless primitive that takes a snapshot of pool-level health metrics. **Read-only structured measurement** — no derivation, no thresholds; that's [`DetectRugSignals`](/agentic-primitives/pool-health/detect-rug-signals/)'s job.
 
-V2 / V3 only — Balancer/Stableswap don't map cleanly to the pool-health framing (LP concentration is a different question for weighted/amplified pools).
+V2 / V3 only — Balancer/Stableswap raise `UnsupportedPoolTypeError`, because they don't map cleanly to the pool-health framing (LP concentration is a different question for weighted/amplified pools).
 
 ## Signature at a glance
 
@@ -29,18 +29,23 @@ V2 / V3 only — Balancer/Stableswap don't map cleanly to the pool-health framin
 - **`tvl_in_token0`** — total value locked, denominated in token0 (`reserve0 + reserve1 / spot_price`)
 - **`spot_price`** — current marginal price (token1 per token0)
 - **`total_liquidity`** — pool's total LP supply
-- **`collected_fees`** — cumulative fees, from the running accumulator (V2: per-swap history; V3: globalX128 accumulator)
+- **`tvl_in_token1`** — the same total, denominated in token1
+- **`total_fee0`, `total_fee1`** — cumulative fees in token units (V2: per-swap history; V3: collected fees)
+- **`fee_pips`** — V3 fee tier in pips (`3000` = 0.3%); `None` on V2
+- **`tick_current`** — V3 current tick; `None` on V2
 - **`num_swaps`** — V2-only count of swap events (V3 lacks per-swap history → `None`)
 - **`fee_accrual_rate_recent`** — V2-only fee rate over the last `recent_window` swaps (V3 → `None`)
 - **`num_lps`** — count of `liquidity_providers` excluding the V2 `MINIMUM_LIQUIDITY` burn sentinel address (`"0"`)
 - **`top_lp_share_pct`** — share of LP supply held by the largest holder (excluding the sentinel). `None` when the pool has no real LPs.
-- **`has_activity`** — V2 only: heuristic boolean from `num_swaps > 0` and recent fee accrual
+- **`has_activity`** — V2 only: `True` when `num_swaps > 0` (always `False` on V3)
 
 The measurement reads pool state directly. No fixed-points, no closed-form derivations — just a structured view of what the pool's already tracking. Calling this *math* would oversell what the code does.
 
 **V3 partial coverage.** Two fields are V2-only: `num_swaps` and `fee_accrual_rate_recent`. Per-swap history isn't part of the V3 exchange's interface; only the cumulative accumulator is. This is a real surface gap, not a planning issue.
 
 **MINIMUM_LIQUIDITY sentinel.** V2 burns a small initial liquidity to a sentinel address (`"0"`) on first mint to prevent share-price manipulation. The primitive *excludes* this sentinel from `liquidity_providers` counts and `top_lp_share_pct` — counting it would inflate apparent concentration.
+
+**Live twins.** On twins from [`LiveProvider`](/live-provider/), LP concentration and swap activity come back as `None`, because a single block doesn't show them.
 
 ## Example
 
@@ -71,7 +76,7 @@ num_swaps / num_lps:        0 / 1
 top_lp_share_pct:           1.0
 has_activity:               False`}</div>
 
-A freshly-initialized pool: 0 swaps, 1 LP, that LP holds 100% of supply. `has_activity = False` because no fees have accrued.
+A freshly-initialized pool: 0 swaps, 1 LP, that LP holds 100% of supply. `has_activity = False` because no swaps have happened.
 
 ## How this composes
 

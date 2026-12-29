@@ -19,7 +19,7 @@ Per-class detail pages — `UniswapFactory`, `UniswapExchange`, `UniswapExchange
 |---|---|---|
 | `UniswapFactory` | `uniswappy.cpt.factory` | Deploys new pools. The `Join` operation runs against pool instances returned by `factory.deploy(exchg_data)`. |
 | `UniswapExchange` | `uniswappy.cpt.exchg` | The pool itself — holds reserves, fee accumulators, LP-token supply, and the per-user LP-balance ledger. |
-| `UniswapExchangeData` | `uniswappy.cpt.exchg` | Configuration object passed to the factory: token pair, symbol, address. |
+| `UniswapExchangeData` | `uniswappy.utils.data` | Configuration object passed to the factory: token pair, symbol, address. |
 
 ### Tokens
 

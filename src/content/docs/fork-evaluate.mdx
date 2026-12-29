@@ -16,7 +16,7 @@ The pattern is two-layer: substrate (chain reads + twin construction) on the bot
 ## The demo
 
 ```bash
-pip install defipy[chain]
+pip install 'defipy[chain]'
 
 # Live RPC against USDC/WETH V3 mainnet:
 DEFIPY_LIVE_RPC=https://eth-mainnet.example.com/v2/<key> \
@@ -30,10 +30,11 @@ The fork loop is short:
 
 ```python
 import copy
+import os
 from defipy.twin import LiveProvider, StateTwinBuilder
 from defipy.primitives.position import SimulatePriceMove
 
-provider = LiveProvider(rpc_url)
+provider = LiveProvider(os.environ["DEFIPY_LIVE_RPC"])
 snap = provider.snapshot("uniswap_v3:0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640")
 lp = StateTwinBuilder().build(snap)
 
@@ -86,6 +87,8 @@ The demo's helper functions are the seams where you customize:
 ## Caveat
 
 Hand-specified scenarios are illustrative, not predictive. The substrate gives you the distribution against any scenarios you supply; the realism of those scenarios is your model's responsibility, not DeFiPy's. Calibrate to your own assumptions before acting on a recommendation.
+
+If you swap in `CalculateSlippage`, keep trades small on live V3 pools: the twin holds only the liquidity at the current price. See [LiveProvider](/live-provider/#v3-tick-range--defaults-and-overrides).
 
 ## See also
 

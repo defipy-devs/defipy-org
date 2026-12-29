@@ -71,7 +71,7 @@ print(f'{lp_position:.5f} LP token is worth {naive_approximation:.5f} ETH tokens
 
 We have a certain amount of LP token and want to know how much its worth in x or y 
 
-<img src="./indexed_tkn.png" alt="Alt Text" width="300"/>
+<img src="/images/indexed_tkn.png" alt="Indexing a token into an LP" width="300"/>
 
 Given the definition of **_constant product trading_** (CPT) as:
 
@@ -134,7 +134,7 @@ print(f'1 LP token is worth {delta_dai:.5f} {dai.token_name}')
 
 We have x or y and want to know how much LP token it is worth
 
-<img src="./settlement_lp_tkn.png" alt="Alt Text" width="300"/>
+<img src="/images/settlement_lp_tkn.png" alt="Settling an indexed token back out of an LP" width="300"/>
 
 Let's now address the problem; using the system of equations outlined in the **_indexing problem_**, Eq. 3 can be rearranged as:
 $$(\Delta y_{(i)}x) - (\Delta y_{(i)}\Delta x) + (\gamma \Delta y_{(i)} \Delta x) - (\Delta y x) + (\Delta y\Delta x) - (\gamma y\Delta x) = 0$$

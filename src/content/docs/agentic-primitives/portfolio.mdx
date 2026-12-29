@@ -19,7 +19,7 @@ One primitive in v1. The category is intentionally small — once leaf primitive
 |---|---|---|
 | Uniswap V2 | Full | `entry_x_amt` / `entry_y_amt`; full PnL contribution to portfolio totals. |
 | Uniswap V3 | Full | Same input shape as V2 plus optional `lwr_tick` / `upr_tick` for tick-aware analysis. |
-| Balancer | Full | `entry_x_amt` / `entry_y_amt` (mapped to base/opp internally); `fee_income = 0.0` (upstream limit). |
+| Balancer | Full | `entry_x_amt` / `entry_y_amt` (mapped to base/opp internally); values converted to the first token at the pool's spot price; `fee_income = 0.0` (upstream limit). |
 | Stableswap | Partial | Uses `entry_amounts` (list, not pair); unreachable-alpha positions contribute `0.0` to totals and append to `shared_exposure_warnings`; `fee_income = 0.0` (upstream limit). |
 
 Numeraire must match across positions in a single call (peg-token positions vs ETH-token positions can't mix) — the aggregator raises `ValueError` if first-tokens differ.

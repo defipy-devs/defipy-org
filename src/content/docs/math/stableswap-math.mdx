@@ -15,17 +15,19 @@ where $`A`$ is the amplification coefficient, $`n = 2`$ for a 2-asset pool, and 
 
 $`A`$ controls how tightly the pool prices around peg. At $`A = 0`$, the pool degrades to constant-product. As $`A \to \infty`$, the pool approaches constant-sum (zero slippage at peg, catastrophic slippage off-peg). Real-world pools typically use $`A`$ values between 10 and 2000.
 
+In this formula $`A`$ follows the whitepaper. DeFiPy's pools, like Curve's contracts, take $`A \cdot n`$ where the whitepaper has $`A \cdot n^n`$, so for two assets the $`A`$ you pass is twice the whitepaper's.
+
 **Impermanent loss under depeg**
 
-Stableswap IL behaves differently from constant-product IL. Near peg, IL is suppressed by the amplification factor — the pool holds close to 50/50 reserves even as prices drift slightly. Off peg, IL accelerates sharply because the amplified invariant concentrates liquidity in a narrow price band. The transition between "near peg" and "off peg" depends on $`A`$: higher $`A`$ means a sharper cliff.
+Stableswap IL behaves differently from constant-product IL. The price barely moves until the pool is well out of balance, so by the time it does move, the pool holds mostly the cheaper token. At the same price change the loss is therefore larger than on a constant-product pool, and larger still at higher $`A`$.
 
 **The ε ↔ δ relationship**
 
-For a depeg of magnitude $`\epsilon`$ (fractional price deviation from peg), the reserve imbalance $`\delta`$ is a function of $`A`$ and $`\epsilon`$. This relationship is computed numerically via fixed-point iteration rather than closed-form — the invariant equation is transcendental in the general case. DeFiPy's `AssessDepegRisk` primitive uses this numerical approach.
+For a depeg of magnitude $`\delta`$ (fractional price deviation from peg), the reserve imbalance $`\epsilon = (x - y)/(x + y)`$ is a function of $`A`$ and $`\delta`$. The price at a given imbalance is exact, and $`\delta`$ rises with $`\epsilon`$, so DeFiPy finds $`\epsilon`$ by bisection. Depegs that would need $`|\epsilon| > 0.95`$ are reported as unreachable. The `AssessDepegRisk` page has the [full derivation](/agentic-primitives/risk/assess-depeg-risk/#math).
 
 **DeFiPy implementation**
 
-DeFiPy's Stableswap math lives in [StableswapPy](https://github.com/defipy-devs/stableswappy). The amplified invariant, swap math, and `D` computation are implemented in `stableswappy.cpt.exchg.StableswapExchange`. The impermanent loss formula is implemented in `stableswappy.analytics.risk.StableswapImpLoss`.
+DeFiPy's Stableswap math lives in [StableswapPy](https://github.com/defipy-devs/stableswappy). The amplified invariant, swap math, and `D` computation are implemented in `stableswappy.cst.exchg.StableswapExchange`. The impermanent loss formula is implemented in `stableswappy.analytics.risk.StableswapImpLoss`.
 
 The agentic primitives that consume Stableswap math:
 

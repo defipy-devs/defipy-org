@@ -5,9 +5,9 @@ description: "Build State Twins from real on-chain pool state. Uniswap V2 and V3
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-`LiveProvider` reads pool state directly from a chain RPC and turns it into a `PoolSnapshot`. From there, `StateTwinBuilder` constructs a usable exchange object — and every primitive in DeFiPy works against it the same way it works against a `MockProvider` recipe.
+`LiveProvider` reads pool state directly from a chain RPC and turns it into a `PoolSnapshot`. From there, `StateTwinBuilder` constructs a usable exchange object — and any primitive that supports the pool type works against it the same way it works against a `MockProvider` recipe.
 
-LiveProvider reads **Uniswap V2 and V3** (since v2.1) and **Balancer and Stableswap** (since v2.2) directly from chain. All four protocols produce snapshots that `StateTwinBuilder` turns into twins every primitive consumes the same way.
+LiveProvider reads **Uniswap V2 and V3** (since v2.1) and **Balancer and Stableswap** (since v2.2) directly from chain. All four protocols produce snapshots that `StateTwinBuilder` turns into twins. Which primitives take which pool type is in the [support table](/agentic-primitives/).
 
 ## Install
 
@@ -47,18 +47,18 @@ from defipy.twin import LiveProvider, StateTwinBuilder
 
 provider = LiveProvider("https://eth-mainnet.g.alchemy.com/v2/<key>")
 
-# WETH/USDC V2 mainnet pool
+# USDC/WETH V2 mainnet pool (USDC is token0)
 snap = provider.snapshot(
     "uniswap_v2:0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc"
 )
 
 lp = StateTwinBuilder().build(snap)
 
-# Same shape as any other twin — every primitive works against it
+# Same shape as any other twin — any V2 primitive works against it
 from defipy import CheckPoolHealth
 health = CheckPoolHealth().apply(lp)
-print(f"TVL in WETH: {health.tvl_in_token0:.2f}")
-print(f"Spot price:  {health.spot_price:.4f}")
+print(f"TVL in USDC: {health.tvl_in_token0:,.2f}")
+print(f"Spot price:  {health.spot_price:.6f} WETH per USDC")
 
 # Reach the underlying web3.Web3 directly when you need it — see
 # "Signing transactions: bring your own" below for the read-only-by-design framing.
@@ -118,10 +118,11 @@ print(f"{snap.token0_name}/{snap.token1_name}  weights {snap.weight0}/{snap.weig
 print(f"reserves: {snap.reserve0:.4f} / {snap.reserve1:.4f}")
 
 # Balancer-aware primitives take the twin from here — AnalyzeBalancerPosition,
-# SimulateBalancerPriceMove, CompareProtocols. (CheckPoolHealth is V2/V3-only.)
+# SimulateBalancerPriceMove, CompareProtocols, AggregatePortfolio.
+# (CheckPoolHealth is V2/V3-only.)
 ```
 
-v2.2 covers **2-asset weighted pools**. A pool with more than two tokens raises `NotImplementedError`.
+`LiveProvider` covers **2-asset weighted pools**. A pool with more than two tokens raises `NotImplementedError`. Since v2.3 the twin charges the pool's own swap fee (`snap.fee`); before that it charged 0.25% whatever the pool's fee was.
 
 ## Quickstart — Stableswap
 
@@ -144,7 +145,9 @@ print(f"reserves: {snap.reserves}")
 print(f"A:        {snap.A}")
 ```
 
-v2.2 covers **plain pools (2–3 coins)** — DAI/USDC/USDT 3pool is the canonical target. One boundary worth knowing: the **read path handles 2–3 coins, but the Stableswap position-analysis primitives (`AnalyzeStableswapPosition`, `AssessDepegRisk`) are 2-asset** — a 3pool twin reads and inspects fine, but those primitives expect a 2-coin pool. Rate-bearing pools (metapools, LSD pools) carry per-token rates and are out of scope.
+`LiveProvider` covers **plain pools (2–3 coins)** — DAI/USDC/USDT 3pool is the canonical target. One boundary worth knowing: the **read path handles 2–3 coins, but the Stableswap primitives are 2-asset** — a 3pool twin reads and inspects fine, but `AnalyzeStableswapPosition`, `AssessDepegRisk` and `SimulateStableswapPriceMove` reject it with a `ValueError`. `SimulateStableswapPriceMove` also needs a balanced pool, so it rejects most live pools. Rate-bearing pools (metapools, LSD pools) carry per-token rates and are out of scope.
+
+Since v2.3 the twin charges the pool's own swap fee (`snap.fee`); before that it charged 0.01% whatever the pool's fee was.
 
 ## The pool_id format
 
@@ -153,6 +156,8 @@ The first argument to `.snapshot()` is a string of the form `"<protocol>:<addres
 ```
 uniswap_v2:0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc
 uniswap_v3:0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640
+balancer:0x5c6Ee304399DBdB9C8Ef030aB642B10820DB8F56
+stableswap:0xbEbc44782C7dB0a1A60Cb6fe97d0b483032FF1C7
 ```
 
 Address casing is normalized internally — lowercase, uppercase, or EIP-55 checksum-mixed all work. The protocol prefix selects the read path. Valid protocols:
@@ -173,7 +178,7 @@ By default, `LiveProvider` resolves `"latest"` to a concrete block number once a
 To read a historical block, pass `block_number`:
 
 ```python
-# Snapshot WETH/USDC V2 at block 19,500,000
+# Snapshot USDC/WETH V2 at block 19,500,000 (needs an archive node)
 snap = provider.snapshot(
     "uniswap_v2:0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc",
     block_number=19_500_000,
@@ -186,16 +191,25 @@ The resolved `block_number` is also written onto the snapshot itself (see [Chain
 
 For V3 pools, the snapshot represents the pool's active liquidity as if it were a single position spanning a tick range `[lwr_tick, upr_tick]`. By default the range is **full-range** — `getMinTick(tick_spacing)` to `getMaxTick(tick_spacing)` — which gives MockProvider-parity twins and works cleanly with all V3 active-liquidity primitives.
 
-To narrow the range — for example, to simulate a tighter concentrated position around the active tick — pass `lwr_tick` / `upr_tick` kwargs:
+To narrow the range — for example, to simulate a tighter concentrated position around the active tick — pass `lwr_tick` / `upr_tick` kwargs. They are the pool's on-chain ticks and must be multiples of its `tick_spacing`:
 
 ```python
-# Tight range around active tick — useful for IL-at-concentration scenarios
-snap = provider.snapshot(
-    "uniswap_v3:0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
-    lwr_tick=-600,
-    upr_tick=600,
-)
+# DAI/WETH 0.3% pool: both tokens have 18 decimals
+pool_id = "uniswap_v3:0xC2e9F25Be6257c210d7Adf0D4Cd6E3E881ba25f8"
+
+# Find the current tick from a full-range snapshot
+full = provider.snapshot(pool_id)
+tick = CheckPoolHealth().apply(StateTwinBuilder().build(full)).tick_current
+
+# Tight range around it — useful for IL-at-concentration scenarios
+base = tick // full.tick_spacing * full.tick_spacing
+snap = provider.snapshot(pool_id, lwr_tick=base - 600, upr_tick=base + 600)
+lp = StateTwinBuilder().build(snap)
 ```
+
+:::caution[Narrow ranges need tokens with equal decimals]
+A twin prices the pool in whole tokens, while on-chain ticks price it in raw units. The two agree only when both tokens have the same number of decimals. For a pair such as USDC/WETH (6 and 18), `snapshot()` accepts a narrow range but `StateTwinBuilder` fails to build it. Keep the default full range for those pools.
+:::
 
 The amounts derived for the snapshot scale with the chosen range. Three regimes:
 
@@ -203,17 +217,17 @@ The amounts derived for the snapshot scale with the chosen range. Three regimes:
 - **Active tick at or below `lwr_tick`** — single-sided in token0; `reserve1 == 0`
 - **Active tick at or above `upr_tick`** — single-sided in token1; `reserve0 == 0`
 
-The single-sided regimes are valid V3 semantics, not error states. They reflect the real shape of a position whose range has been crossed.
+The single-sided regimes are valid V3 semantics, not error states. They reflect the real shape of a position whose range has been crossed. `StateTwinBuilder` can't build a twin from them, though: it needs both reserves to be nonzero.
 
 :::note
-v2.1 V3 LiveProvider is **active-liquidity only**. It does not walk the tick bitmap — primitives that need liquidity at non-active ticks (`AssessLiquidityDepth`, `EvaluateTickRanges` in their full forms) will see empty tick data. Active-liquidity primitives (`AnalyzePosition`, `SimulatePriceMove`, `CheckPoolHealth`, `CalculateSlippage`, `DetectRugSignals`) work fully. Tick walking pairs with `AssessLiquidityDepth` in a future release.
+The V3 LiveProvider is **active-liquidity only**. It does not walk the tick bitmap: the twin holds the liquidity at the current price and assumes it is the same across the range. `CalculateSlippage` and `DetectMEV` can therefore be wrong for large trades that would cross ticks in the real pool; small trades are not affected. Tick walking is planned, together with `AssessLiquidityDepth`.
 :::
 
 ## Reserves are decimal-adjusted floats
 
-Both V2 and V3 snapshots have `reserve0` and `reserve1` as **Python floats in whole-token units**, not raw `uint112` / `uint128` wei values. LiveProvider divides by `10 ** decimals` per token before constructing the snapshot.
+V2, V3 and Balancer snapshots have `reserve0` and `reserve1`, and Stableswap snapshots have `reserves`, as **Python floats in whole-token units**, not raw integer values. LiveProvider divides by `10 ** decimals` per token before constructing the snapshot.
 
-This matches MockProvider's contract — the same `reserve0 = 1000.0` shape — and lets `StateTwinBuilder` and every primitive consume the snapshot uniformly regardless of source. If you need the raw values, query the chain directly with `web3.py`; LiveProvider's job is to produce values that compose cleanly with the rest of DeFiPy.
+This matches MockProvider's contract — the same `reserve0 = 1000.0` shape — and lets `StateTwinBuilder` consume the snapshot the same way regardless of source. If you need the raw values, query the chain directly with `web3.py`; LiveProvider's job is to produce values that compose cleanly with the rest of DeFiPy.
 
 ## Multicall batching (V3)
 
@@ -238,7 +252,7 @@ Every snapshot from `LiveProvider` carries three fields populated from the chain
 These fields are `Optional[int] = None` on the snapshot dataclasses. `MockProvider` leaves them None — synthetic snapshots have no chain context, and inventing fake values would be dishonest. Consumers that need chain context check for None and branch:
 
 ```python
-snap = provider.snapshot("uniswap_v2:0x...")
+snap = provider.snapshot("uniswap_v2:0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc")
 if snap.block_number is not None:
     print(f"Live snapshot pinned at block {snap.block_number}")
     print(f"Timestamp: {snap.timestamp}, Chain ID: {snap.chain_id}")
@@ -294,7 +308,9 @@ What's not here, by design: no `provider.sign()`, no `provider.send_transaction(
 |---|---|
 | Malformed `pool_id` (no colon, empty parts) | `ValueError` with message and valid-protocols list |
 | Unknown protocol prefix | `ValueError` |
-| Balancer pool with more than 2 tokens, or a non-plain (rate-bearing) Stableswap pool | `NotImplementedError` — v2.2 scope is 2-asset Balancer and plain Stableswap |
+| Balancer pool with more than 2 tokens | `NotImplementedError` — the scope is 2-asset pools |
+| Rate-bearing or meta Stableswap pool | Out of scope and **not detected**: there may be no error, and the twin's prices would be wrong |
+| Primitive that doesn't support the twin's pool type | `UnsupportedPoolTypeError` (a `ValueError`) from the primitive |
 | `lwr_tick >= upr_tick` for V3 | `ValueError` from `LiveProvider` (caught before chain reads) |
 | RPC unreachable / pool address has no contract / multicall reverts | Underlying `web3.py` exception propagates |
 
@@ -306,7 +322,7 @@ Balancer and Stableswap LiveProvider shipped in v2.2. Still ahead:
 
 - **V3 tick bitmap walking** — pairs with `AssessLiquidityDepth`, enables non-active-tick analyses
 - **Anvil fork support** — optional CI lane against a forked node for higher-confidence integration tests
-- **Planning primitives** — `PlanRebalance`, `PlanZapIn`, `PlanExit` (v2.3)
+- **Planning primitives** — `PlanRebalance`, `PlanZapIn`, `PlanExit`
 
 See the [Roadmap](/roadmap/) for the full timeline.
 

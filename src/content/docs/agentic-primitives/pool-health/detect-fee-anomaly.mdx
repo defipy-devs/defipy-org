@@ -5,7 +5,7 @@ description: "V2 fee-anomaly detector: invariant-vs-contract consistency check. 
 
 `DetectFeeAnomaly` is a **read-only**, stateless primitive that validates whether a pool's actual swap output matches what the constant-product invariant predicts at the pool's stated fee. Any divergence flags a pool whose real behavior departs from its stated parameters.
 
-V2 only — V3 / Balancer / Stableswap raise `ValueError`. The primitive reports the observation cleanly; **it does not assign motive** (skim wrappers, fee bugs, integer rounding, and admin fees all produce the same surface signal).
+V2 only — V3 / Balancer / Stableswap raise `UnsupportedPoolTypeError`, a `ValueError`. The primitive reports the observation cleanly; **it does not assign motive** (skim wrappers, fee bugs, integer rounding, and admin fees all produce the same surface signal).
 
 :::note[What this primitive catches — and what it doesn't]
 **Catches:** divergence between invariant prediction and pool output at the *stated* fee — proxy/wrapper skim, undocumented admin fees, fee-arithmetic bugs, integer-rounding adversarial to the trader, fee rebates (overdelivery side). **Does not catch:** an honestly-advertised high fee. A pool with `stated_fee_bps = 100` whose output exactly matches the invariant at 1% will report `anomaly_detected = False`. Whether 1% is *reasonable* is a product question, not a math question.
@@ -16,9 +16,9 @@ V2 only — V3 / Balancer / Stableswap raise `ValueError`. The primitive reports
 | Protocol | Required call shape |
 |---|---|
 | Uniswap V2 | `DetectFeeAnomaly(discrepancy_threshold_bps=10.0).apply(lp, token_in, test_amount=None)` |
-| Uniswap V3 | ❌ Raises `ValueError` — pending non-mutating quote path that honors `lp.fee` |
-| Balancer | ❌ Raises `ValueError` — different invariant; future work |
-| Stableswap | ❌ Raises `ValueError` — different invariant; future work |
+| Uniswap V3 | ❌ Raises `UnsupportedPoolTypeError` — not built yet |
+| Balancer | ❌ Raises `UnsupportedPoolTypeError` — different invariant; future work |
+| Stableswap | ❌ Raises `UnsupportedPoolTypeError` — different invariant; future work |
 
 ## Constructor parameters
 
@@ -30,7 +30,7 @@ V2 only — V3 / Balancer / Stableswap raise `ValueError`. The primitive reports
 
 | Parameter | Type | Description |
 |---|---|---|
-| `lp` | `UniswapExchange` | V2 LP exchange. V3 / other protocols raise `ValueError`. |
+| `lp` | `UniswapExchange` | V2 LP exchange. Other pool types raise `UnsupportedPoolTypeError`. |
 | `token_in` | `ERC20` | The token being swapped *in*. Must be one of the pool's two tokens. |
 | `test_amount` | `float` *(optional)* | Size of the synthetic trade in `token_in` units. Defaults to **1% of the input token's reserve** — small enough not to move the pool appreciably, large enough that float-precision noise stays well below threshold. Must be `> 0` when explicitly specified. |
 
