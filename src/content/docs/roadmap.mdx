@@ -1,6 +1,6 @@
 ---
 title: "Roadmap & Changelog"
-description: "v2.0 (2026-04-23), v2.1 (V2/V3 LiveProvider), v2.2 (Balancer + Stableswap LiveProvider), and v2.3 (corrected results, clear errors) shipped. Planning primitives are next."
+description: "v2.0 (2026-04-23), v2.1 (V2/V3 LiveProvider), v2.2 (Balancer + Stableswap LiveProvider), v2.3 (corrected results, clear errors), and v2.4 (Foundry scripts that report what they did) shipped. Planning primitives are next."
 ---
 
 ## v2.0 (shipped)
@@ -34,7 +34,13 @@ The net effect: every primitive that already supports Balancer or Stableswap can
 
 ## v2.3 (shipped)
 
-**Correct results and clear errors.** Released 2026-12-28. Every primitive now either returns a correct result for a pool type or raises `UnsupportedPoolTypeError`. Live Balancer and Stableswap twins charge the pool's real swap fee, V3 quotes follow trades across ticks, and swaps and price moves are tested against an independent version of the on-chain contract math. The features once planned for v2.3 moved to the section below.
+**Correct results and clear errors.** Released 2026-12-28. Every primitive now either returns a correct result for a pool type or raises `UnsupportedPoolTypeError`. Live Balancer and Stableswap twins charge the pool's real swap fee, V3 quotes follow trades across ticks, and swaps and price moves are tested against an independent version of the on-chain contract math. The features once planned for v2.3 moved to the [Planned](#planned) section.
+
+## v2.4 (shipped)
+
+**Foundry scripts that report what they did.** Released 2026-12-29. `ExecuteScript` returns the transactions that a script sent and the values that it returned, and raises a `ScriptError` if the script or one of its transactions fails. Failed scripts used to go unnoticed. There is an example under *Anvil install* in [Installation](/installation/).
+
+On V3, quotes of LP shares follow the swap across ticks, so they match what the pool pays, and `WithdrawSwap` works for positions with more than one deposit.
 
 ## Planned
 
@@ -70,9 +76,10 @@ The net effect: every primitive that already supports Balancer or Stableswap can
 
 ## Changelog
 
-Results changed in v2.2.4, v2.2.5 and v2.3.0 to v2.3.2. If you compare numbers with an older version, read those entries first. The full changelog is maintained in [CHANGELOG.md](https://github.com/defipy-devs/defipy/blob/main/CHANGELOG.md) in the main repository.
+Results changed in v2.2.4, v2.2.5 and v2.3.0 to v2.4.0. If you compare numbers with an older version, read those entries first. The full changelog is maintained in [CHANGELOG.md](https://github.com/defipy-devs/defipy/blob/main/CHANGELOG.md) in the main repository.
 
-- [v2.3.2](https://github.com/defipy-devs/defipy/releases/tag/v2.3.2) — 2026-12-28. `LPQuote.get_amount_from_lp` charges the fee and price impact once when quoting the opposing token. Known issue: V3 quotes of LP shares can be wrong for withdrawals large enough that the swap crosses a tick.
+- [v2.4.0](https://github.com/defipy-devs/defipy/releases/tag/v2.4.0) — 2026-12-29. `ExecuteScript` returns what a script did, and raises a `ScriptError` if it failed. V3 quotes of LP shares follow the swap across ticks, and `LPQuote.get_lp_from_amount` raises `ValueError` for an amount that the pool can't pay. `WithdrawSwap` on V3 works for positions with more than one deposit. `Arbitrage` no longer takes minutes for tiny amounts.
+- [v2.3.2](https://github.com/defipy-devs/defipy/releases/tag/v2.3.2) — 2026-12-28. `LPQuote.get_amount_from_lp` charges the fee and price impact once when quoting the opposing token. Known issue, fixed in v2.4.0: V3 quotes of LP shares can be wrong for withdrawals large enough that the swap crosses a tick.
 - [v2.3.1](https://github.com/defipy-devs/defipy/releases/tag/v2.3.1) — 2026-12-28. `WithdrawSwap` on V3 pays the requested amount when its swap crosses a tick.
 - [v2.3.0](https://github.com/defipy-devs/defipy/releases/tag/v2.3.0) — 2026-12-28. One clear error for unsupported pool types. Live Balancer and Stableswap twins use the pool's own swap fee. Fixes to `SimulateStableswapPriceMove`, `CheckPoolHealth`, `AggregatePortfolio`, `CalculateSlippage` and V3 quotes. Known issue: large trades on live V3 pools can be wrong.
 - v2.2.5 — 2026-12-26. Correct V3 withdrawals, single-token deposits and swaps when liquidity doesn't cover the full range; V3 quotes use the pool's own fee.

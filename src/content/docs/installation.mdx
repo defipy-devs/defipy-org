@@ -46,7 +46,7 @@ lp = StateTwinBuilder().build(snapshot)
 See [LiveProvider](/live-provider/) for the full surface — Uniswap V2/V3, Balancer, and Stableswap read patterns.
 
 :::note
-The `[chain]` extra pins `web3 < 7.0` because `web3scout` (>= 1.0.0) uses a `web3._utils` API removed in web3 7. If you have web3 7.x already installed for other reasons, `pip install 'defipy[chain]'` will downgrade it. The web3 7.x migration is tracked upstream in web3scout.
+The `[chain]` extra pins `web3 < 7.0` because `web3scout` (>= 1.0.2) uses a `web3._utils` API removed in web3 7. If you have web3 7.x already installed for other reasons, `pip install 'defipy[chain]'` will downgrade it. The web3 7.x migration is tracked upstream in web3scout.
 :::
 
 **Agentic install (full LLM + chain stack)**
@@ -78,6 +78,24 @@ pip install 'defipy[anvil]'
 ```
 
 `[book]` and `[chain]` already include everything in `[anvil]`, so users on either of those don't need it separately.
+
+`ExecuteScript` runs a script of a [Foundry](https://getfoundry.sh) project and sends its transactions. It needs Foundry's `forge`, which you install separately. Since v2.4 it tells you what happened:
+
+```python
+from defipy import ExecuteScript, ScriptError
+
+exe = ExecuteScript("path/to/foundry-project")
+try:
+    result = exe.apply("script/DeployPool.s.sol", "http://127.0.0.1:8545")
+    for tx in result.transactions:
+        print(tx.hash, tx.success, tx.contract_name, tx.contract_address)
+    print(result.returns)         # what its run function returned
+except ScriptError as e:
+    print(e)                      # forge's own message
+    print(e.result.transactions)  # what it had already sent
+```
+
+A script can fail halfway, and what it has sent by then stays on the chain. Look at `e.result` before you run it again.
 
 **Source install**
 

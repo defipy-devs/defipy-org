@@ -51,7 +51,7 @@ withdrawn = WithdrawSwap().apply(lp, dai, "user", 1000)
 
 ### Uniswap V3
 
-V3 uses the same two-step pattern, but solves numerically for the liquidity to burn, so that the token it holds plus what the swap returns adds up to `amount_out`. The solve follows the swap across ticks (since v2.3.1; before that, a withdrawal whose swap crossed a tick could pay too little or too much).
+V3 uses the same two-step pattern, but solves numerically for the liquidity to burn, so that the token it holds plus what the swap returns adds up to `amount_out`. The solve follows the swap across ticks (since v2.3.1; before that, a withdrawal whose swap crossed a tick could pay too little or too much). Positions with more than one deposit work since v2.4; before that, some of their withdrawals failed.
 
 | Parameter | Type | Notes |
 |---|---|---|

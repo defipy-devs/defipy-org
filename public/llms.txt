@@ -1,8 +1,8 @@
 # DeFiPy
 
-> DeFiPy is a Python SDK for modelling and analysing automated market maker (AMM) pools: Uniswap V2, Uniswap V3, Balancer weighted pools and Curve-style Stableswap. It runs exact pool math in memory on synthetic pools or on snapshots of real ones, returns typed dataclasses, and ships tool schemas and an MCP server for LLM agents. It is read-only on chain: it never signs or sends transactions.
+> DeFiPy is a Python SDK for modelling and analysing automated market maker (AMM) pools: Uniswap V2, Uniswap V3, Balancer weighted pools and Curve-style Stableswap. It runs exact pool math in memory on synthetic pools or on snapshots of real ones, returns typed dataclasses, and ships tool schemas and an MCP server for LLM agents. It only reads from chains, with one exception: `ExecuteScript` runs your own Foundry scripts, which can send transactions.
 
-This file describes DeFiPy 2.3.2 (December 2026, Python 3.10 or later). The names, signatures and snippets below were checked against that release. If a documentation page disagrees with this file, check the installed package, for example with `inspect.signature`. Do not guess names: section "Names that do not exist" lists common wrong ones.
+This file describes DeFiPy 2.4.0 (December 2026, Python 3.10 or later). The names, signatures and snippets below were checked against that release. If a documentation page disagrees with this file, check the installed package, for example with `inspect.signature`. Do not guess names: section "Names that do not exist" lists common wrong ones.
 
 ### Install
 
@@ -134,7 +134,7 @@ print(dai_out, LPQuote().get_price(fork, eth), LPQuote().get_price(lp, eth))  # 
 
 Two `LPQuote` methods convert between LP tokens and one token of the pair. They count a real exit: burn the LP tokens, then swap the other token at the pool's fee and price impact. Neither changes the pool.
 
-- `get_lp_from_amount(lp, token, amount)`: the LP tokens that redeem for `amount` of `token`. The constructor flags don't affect it.
+- `get_lp_from_amount(lp, token, amount)`: the LP tokens that redeem for `amount` of `token`. The constructor flags don't affect it. On V3 it raises `ValueError` for an amount that the range can't pay.
 - `LPQuote(False).get_amount_from_lp(lp, token, lp_amount)`: the amount of `token` that `lp_amount` redeems for. With the default `LPQuote()`, the answer comes in the other token instead. The fee and price impact are always included. On V3 it needs `lwr_tick` and `upr_tick`, and raises `ValueError` for all of the pool's in-range liquidity.
 
 Both take `lwr_tick, upr_tick` as last arguments, and on V3 they are required. `lp.get_liquidity_from_provider("user")` returns the LP tokens a user holds.
@@ -178,6 +178,26 @@ quote = LPQuote(False)
 held = quote.get_amount_from_lp(child, iusdc, child.get_liquidity_from_provider("investor"))
 print(quote.get_amount_from_lp(parent, usdc, held))   # 99.4, after the fees of both pools
 ```
+
+### Foundry scripts
+
+`ExecuteScript` runs a script of a Foundry project and sends its transactions to the chain at the RPC address that you give it. It needs Foundry's `forge`, which is installed separately. Try a script on a local Anvil node first: on a public chain, the transactions are real.
+
+```python
+from defipy import ExecuteScript, ScriptError
+
+exe = ExecuteScript("path/to/foundry-project")
+try:
+    result = exe.apply("script/DeployPool.s.sol", "http://127.0.0.1:8545")
+    for tx in result.transactions:
+        print(tx.hash, tx.success, tx.contract_name, tx.contract_address)
+    print(result.returns)         # what the script's run function returned
+except ScriptError as e:
+    print(e)                      # forge's own message
+    print(e.result.transactions)  # sent before the failure, and still on the chain
+```
+
+The arguments are `.apply(script_path, rpc_url, args=[], verbose=True, skip_sim=True)`. `args` go to the script's `run` function, each as a `uint256`. Before 2.4.0, a script that failed raised no error.
 
 ### Rules that are easy to get wrong
 
@@ -254,6 +274,6 @@ The MCP server is a script in the GitHub repository, not part of the PyPI packag
 
 ## Source and background
 
-- [Changelog](https://raw.githubusercontent.com/defipy-devs/defipy/main/CHANGELOG.md): results that changed between 2.2.4 and 2.3.2
+- [Changelog](https://raw.githubusercontent.com/defipy-devs/defipy/main/CHANGELOG.md): results that changed between 2.2.4 and 2.4.0
 - [DeFiPy on GitHub](https://github.com/defipy-devs/defipy): source code
 - [State Twins paper](https://arxiv.org/abs/2605.11522): the design behind the twins
