@@ -69,6 +69,7 @@ export default defineConfig({
 				{
 					label: 'DeFiPy Ecosystem',
 					items: [
+						{ label: 'Book (coming soon)', slug: 'ecosystem/book' },
 						{ label: 'Courses', slug: 'ecosystem/courses' },
 						{ label: 'Hackathons', slug: 'ecosystem/hackathons' },
 						{ label: 'Presentations', slug: 'ecosystem/presentations' },

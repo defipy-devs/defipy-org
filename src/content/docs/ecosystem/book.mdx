@@ -1,36 +1,95 @@
 ---
-title: "TextBook"
-description: "DeFiPy: Python SDK for On-Chain Analytics — the first complete technical guide to modeling, analyzing, and simulating decentralized finance systems using Python."
+title: "Book (coming soon)"
+description: "DeFiPy v2: Python SDK for Agentic DeFi, the second edition of the DeFiPy book, is on its way. A first look at liquidity trees, State Twins, agentic primitives, exact math for language models, and agents that ask before they act."
 ---
 
-## 📘 DeFiPy: Python SDK for On-Chain Analytics
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-The first complete technical guide to modeling, analyzing, and simulating decentralized finance (DeFi) systems using Python. As decentralized markets mature, practitioners need quantitative tools to understand price behaviour, liquidity mechanics, and on-chain execution. [DeFiPy: Python SDK for On-Chain Analytics](https://www.amazon.com/dp/B0G3RV5QRB) is the first book to unify AMM math, simulation, data ingestion, and agent-based modelling into a single, coherent framework.
+## 📘 DeFiPy v2: Python SDK for Agentic DeFi
 
-[![DeFiPy Book Cover](/img/book_cover_small.jpg)](https://www.amazon.com/dp/B0G3RV5QRB)
+**Second edition, by Ian C. Moore, PhD**
 
-Hardcover, Paperback, and Kindle editions available.
+The new book starts with the math of a single swap, and ends with an agent that watches your liquidity position and asks before it acts. There are twelve chapters, and each one comes with a notebook, so you can try every idea as you read about it.
 
-- AMM math and invariants for Uni V2 & V3
-- On-chain analytics and real-world event decoding
-- Python engineering workflows for DeFi
-- Risk modeling and liquidity simulations
-- Agent-based design for DeFi automation
-- Production-ready pipelines using Web3Scout
+Here's a first look at what's inside.
 
-🔗 [Buy on Amazon →](https://www.amazon.com/dp/B0G3RV5QRB)
+## Unique to DeFiPy
 
-## Additional resources
+<CardGrid>
+  <Card title="Liquidity Trees" icon="star">
+    **Can one deposit earn fees in two pools at once?** Index the LP tokens of one pool, pair them in a second, and you have a tree. It was first shown at [ETHDenver 2024](/ecosystem/presentations/). The book has the math, a simulation to run, and the condition for a tree to beat its parent pool.
 
-- GitHub: [github.com/defipy-devs/defipy](https://github.com/defipy-devs/defipy)
-- Book Tutorials: [github.com/defipy-devs/defipy-book](https://github.com/defipy-devs/defipy-book)
-- Project Website: [defipy.org](https://defipy.org)
+    *Chapter 7*
+  </Card>
+  <Card title="State Twins" icon="laptop">
+    **What if somebody sells 500 ETH into your pool?** The chain can't tell you, because nobody has made that trade. So copy the pool into memory, fork it, and find out. One pool, 500 futures, and a check against Uniswap V2's own integer math.
 
-## Who this book is for
+    *Chapter 9*
+  </Card>
+  <Card title="Agentic Primitives" icon="puzzle">
+    **How is my position doing? Was my trade front-run? What if a stablecoin loses its peg?** 21 primitives, each with one clear answer that people and programs can both read. Follow a position through a month of trading, and check the math by hand.
 
-- DeFi engineers
-- Python developers
-- Quant researchers and analysts
-- Blockchain data scientists
-- Financial modelers entering decentralized markets
-- University instructors and students in blockchain or computational finance
+    *Chapter 10*
+  </Card>
+  <Card title="Exact math for AI" icon="comment-alt">
+    **Let the model ask the question, and let DeFiPy do the math.** Connect Claude, or any other MCP client, and ask about a pool in plain words. Then repeat the calculation without the model, and catch any number that it made up.
+
+    *Chapter 11*
+  </Card>
+  <Card title="Agents that ask first" icon="approve-check">
+    **Hold, review, or exit?** Build an agent that watches your position, checks it against your rules, and proposes what to do. It holds no keys. A language model can suggest scenarios, but it can't loosen the rules. Replay any decision later to see why it was made.
+
+    *Chapter 12*
+  </Card>
+  <Card title="The indexing problem" icon="magnifier">
+    **What are your LP tokens worth in just one of the pool's two tokens?** Cashing out moves the price, so you can't simply double one side. The book solves it for Uniswap V2 and V3, from LP tokens to a single token and back again.
+
+    *Chapter 7*
+  </Card>
+  <Card title="One-token moves" icon="right-arrow">
+    **Only holding one of the two tokens?** `SwapDeposit` gets you into a pool with it, and `WithdrawSwap` gets you out. Neither is in Uniswap V2's own contracts. The book derives both from scratch, and runs each in a single line of Python.
+
+    *Chapter 3*
+  </Card>
+  <Card title="Token state machines" icon="random">
+    **Where does a token's supply go?** Some of it is held, some sits in a pool, and some gets burned. Model the supply as a finite state machine, and watch what that does to the pool.
+
+    *Chapter 5*
+  </Card>
+</CardGrid>
+
+## Also inside
+
+- **Four protocols, one interface.** Uniswap V2, Uniswap V3, Balancer, and Stableswap, with the math right next to the code. Send the same trade through all four, and compare what each one costs you. *(Chapters 2 to 4)*
+- **Risk, before you deposit.** Impermanent loss on Uniswap V2 and V3, and how much of it to expect when prices move at random. *(Chapter 6)*
+- **Real trades, replayed.** Pull swaps from Ethereum with [Web3Scout](https://github.com/defipy-devs/web3scout), rebuild the pool in memory one trade at a time, and deploy a pool of your own on a local test chain. *(Chapter 8)*
+- **Numbers that you can reproduce.** The book lists the exact package versions behind its output, so you can run the examples and compare. An API reference rounds it off. *(All chapters, and Appendix A)*
+
+## While you wait
+
+<CardGrid>
+  <LinkCard
+    title="Companion notebooks"
+    href="https://github.com/defipy-devs/defipy-book"
+    description="The notebooks for the second edition are already on GitHub, one for each chapter."
+  />
+  <LinkCard
+    title="The State Twins paper"
+    href="https://arxiv.org/abs/2605.11522"
+    description="The research behind Chapter 9, on arXiv."
+  />
+  <LinkCard
+    title="The ETHDenver talk"
+    href="https://www.youtube.com/watch?v=irUM-aB9UFk"
+    description="Where liquidity trees were first presented, in 2024."
+  />
+  <LinkCard
+    title="Quick Start"
+    href="/quick/"
+    description="Build a pool and trade on it in a few lines of Python."
+  />
+</CardGrid>
+
+:::note[Looking for the first edition?]
+*DeFiPy: Python SDK for On-Chain Analytics* is [on Amazon](https://www.amazon.com/dp/B0G3RV5QRB). Its notebooks are kept under the tag [`first-edition`](https://github.com/defipy-devs/defipy-book/tree/first-edition).
+:::
