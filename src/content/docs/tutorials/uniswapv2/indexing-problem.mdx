@@ -28,42 +28,57 @@ Liquidity: 31622.776601683792`}</div>
 
 #### Problem Defined
 
-* We have some liquidity token (dL), and want to know home much x or y its worth
+* We have some liquidity token (dL), and want to know how much x or y its worth
 * Let's start with the **Naive approach** 
 
-$$x = \frac{L^2}{y}$$
-$$\frac{dx}{dL} = \frac{2L}{y}$$
+$$
+x = \frac{L^2}{y}
+$$
+
+$$
+\frac{dx}{dL} = \frac{2L}{y}
+$$
+
 Substitute ($y = \frac{L^2}{x}$) into above
 
-$$\frac{dx}{dL} = \frac{2x}{L}$$
+$$
+\frac{dx}{dL} = \frac{2x}{L}
+$$
+
 Hence $\Delta x $ approximates to:
 
-$$\Delta x \sim \frac{2x \Delta L }{L}$$
+$$
+\Delta x \sim \frac{2x \Delta L }{L}
+$$
+
 Likewise $\Delta L$ approximates to:
 
-$$\Delta L \sim \frac{L \Delta x }{2x}$$
+$$
+\Delta L \sim \frac{L \Delta x }{2x}
+$$
+
 Logically, this works ok for small values of $\Delta x$ and $\Delta L$, so let's assume $\Delta L$ is 1% of total supply
 
 ```python
 lp_position = 0.01*lp.get_liquidity() 
-naive_approximation = 2*lp.get_reserve(eth)*lp_position/(lp.total_supply)
+naive_approximation = 2*lp.get_reserve(eth)*lp_position/lp.get_liquidity()
 
 print(f'{lp_position:.5f} LP token is worth {naive_approximation:.5f} ETH tokens using the Naive \napproach with 1% of LP')
 ```
 
-<div class="nb-output">{`316.22777 LP token is worth 0.00000 ETH tokens using the Naive 
+<div class="nb-output">{`316.22777 LP token is worth 20.00000 ETH tokens using the Naive 
 approach with 1% of LP`}</div>
 
 However, not for large values; let's assume $\Delta L$ is 100% of total supply
 
 ```python
 lp_position = lp.get_liquidity() 
-naive_approximation = 2*lp.get_reserve(eth)*lp_position/(lp.total_supply)
+naive_approximation = 2*lp.get_reserve(eth)*lp_position/lp.get_liquidity()
 
 print(f'{lp_position:.5f} LP token is worth {naive_approximation:.5f} ETH tokens using the Naive approach with 100% of LP')
 ```
 
-<div class="nb-output">{`31622.77660 LP token is worth 0.00000 ETH tokens using the Naive approach with 100% of LP`}</div>
+<div class="nb-output">{`31622.77660 LP token is worth 2000.00000 ETH tokens using the Naive approach with 100% of LP`}</div>
 
 2000 ETH is completely off, as there are only 1000 ETH in the pool!
 
@@ -75,7 +90,10 @@ We have a certain amount of LP token and want to know how much its worth in x or
 
 Given the definition of **_constant product trading_** (CPT) as:
 
-$$(x-\Delta x)(y - \gamma\Delta y) = L^2$$
+$$
+(x-\Delta x)(y + \gamma\Delta y) = xy
+$$
+
 where 
 * $x$ -> reserve0 (r0)
 * $y$ -> reserve1 (r1)
@@ -84,7 +102,7 @@ where
 * $L$ -> total supply
 * $\gamma$ -> fee $\left(ie, \frac{997}{1000} \right)$
 
-We define the **_indexing problem_** via the following linear system of equations:
+We define the **_indexing problem_** via the following system of equations:
 
 > (Eq. 1) $\Delta x = \frac{\Delta L x}{L}$
 
@@ -101,13 +119,13 @@ where
 def calc_tkn_settlement(lp, token_in, dL):
 
     if(token_in.token_name == lp.token1):
-        x = lp.reserve0
-        y = lp.reserve1
+        x = UniV3Helper().gwei2dec(lp.reserve0)
+        y = UniV3Helper().gwei2dec(lp.reserve1)
     else: 
-        x = lp.reserve1
-        y = lp.reserve0
+        x = UniV3Helper().gwei2dec(lp.reserve1)
+        y = UniV3Helper().gwei2dec(lp.reserve0)
 
-    L = lp.total_supply
+    L = UniV3Helper().gwei2dec(lp.total_supply)
     a0 = dL*x/L
     a1 = dL*y/L
     gamma = 997/1000
@@ -128,7 +146,7 @@ print(f'1 LP token is worth {delta_dai:.5f} {dai.token_name}')
 ```
 
 <div class="nb-output">{`1 LP token is worth 0.06315 ETH
-1 LP token is worth 63.15068 DAI`}</div>
+1 LP token is worth 63.14969 DAI`}</div>
 
 ### Uniswap Settlement Problem
 
@@ -137,11 +155,23 @@ We have x or y and want to know how much LP token it is worth
 <img src="/images/settlement_lp_tkn.png" alt="Settling an indexed token back out of an LP" width="300"/>
 
 Let's now address the problem; using the system of equations outlined in the **_indexing problem_**, Eq. 3 can be rearranged as:
-$$(\Delta y_{(i)}x) - (\Delta y_{(i)}\Delta x) + (\gamma \Delta y_{(i)} \Delta x) - (\Delta y x) + (\Delta y\Delta x) - (\gamma y\Delta x) = 0$$
+
+$$
+(\Delta y_{(i)}x) - (\Delta y_{(i)}\Delta x) + (\gamma \Delta y_{(i)} \Delta x) - (\Delta y x) + (\Delta y\Delta x) - (\gamma y\Delta x) = 0
+$$
+
 Plug Eq. 1 and Eq. 2 into above, and we get:
-$$(\Delta y_{(i)} x) - (\frac{\Delta y_{(i)} \Delta L x}{L}) + (\frac{\Delta y_{(i)} \gamma \Delta L x}{L}) - (\frac{\Delta L xy}{L}) + (\frac{\Delta L^2 xy}{L^2}) - (\frac{\Delta L \gamma x y}{L}) = 0$$
+
+$$
+(\Delta y_{(i)} x) - (\frac{\Delta y_{(i)} \Delta L x}{L}) + (\frac{\Delta y_{(i)} \gamma \Delta L x}{L}) - (\frac{\Delta L xy}{L}) + (\frac{\Delta L^2 xy}{L^2}) - (\frac{\Delta L \gamma x y}{L}) = 0
+$$
+
 The above equation gets reduced to the following quadratic:
-$$\Delta L^2 \left( \frac{xy}{L^2} \right) - \Delta L \left(\frac{1000 \Delta y_{(i)} x - 997\Delta y_{(i)} x + 1000xy + 997 xy}{1000L} \right) + \Delta y_{(i)} x = 0$$
+
+$$
+\Delta L^2 \left( \frac{xy}{L^2} \right) - \Delta L \left(\frac{1000 \Delta y_{(i)} x - 997\Delta y_{(i)} x + 1000xy + 997 xy}{1000L} \right) + \Delta y_{(i)} x = 0
+$$
+
 Now, solve for $\Delta L$ using ```calc_lp_settlement```
 
 ```python
@@ -150,13 +180,13 @@ import math
 def calc_lp_settlement(lp, token_in, itkn_amt):
 
     if(token_in.token_name == lp.token1):
-        x = lp.reserve0
-        y = lp.reserve1
+        x = UniV3Helper().gwei2dec(lp.reserve0)
+        y = UniV3Helper().gwei2dec(lp.reserve1)
     else: 
-        x = lp.reserve1
-        y = lp.reserve0
+        x = UniV3Helper().gwei2dec(lp.reserve1)
+        y = UniV3Helper().gwei2dec(lp.reserve0)
 
-    L = lp.total_supply
+    L = UniV3Helper().gwei2dec(lp.total_supply)
     gamma = 997
 
     a1 = x*y/L
@@ -174,8 +204,8 @@ print(f'{delta_eth:.5f} {eth.token_name} token is worth {calc_lp_settlement(lp, 
 print(f'{delta_dai:.5f} {dai.token_name} token is worth {calc_lp_settlement(lp, dai, delta_dai):.5f} LP tokens')
 ```
 
-<div class="nb-output">{`0.06315 ETH token is worth 0.00000 LP tokens
-63.15068 DAI token is worth 0.00000 LP tokens`}</div>
+<div class="nb-output">{`0.06315 ETH token is worth 1.00000 LP tokens
+63.14969 DAI token is worth 1.00000 LP tokens`}</div>
 
 #### Using UniswapPy
 * Use LPQuote and set quote_opposing = False
@@ -200,7 +230,7 @@ print(f'{delta_dai:.5f} {dai.token_name} token is worth {delta_dai_lp:.5f} LP to
 <div class="nb-output">{`0.06315 ETH token is worth 1.00000 LP tokens
 63.14969 DAI token is worth 1.00000 LP tokens`}</div>
 
-As we can see this quoting mechanisim is validated as we get back to the original 1 LP token for both assets
+As we can see this quoting mechanism is validated as we get back to the original 1 LP token for both assets
 
 #### Naive Approach
 
@@ -208,14 +238,14 @@ Finally, let's see how Indexed approach sizes up against the Naive approach
 
 ```python
 lp_position = 0.01*lp.get_liquidity()
-naive_approximation = 2*lp.get_reserve(eth)*lp_position/(lp.total_supply)
+naive_approximation = 2*lp.get_reserve(eth)*lp_position/lp.get_liquidity()
 indexed_approach = LPQuote(quote_opposing = False).get_amount_from_lp(lp, eth, lp_position)
 
 print(f'{lp_position:.2f} LP token is worth {naive_approximation:.2f} ETH tokens using the Naive approach with 1% of LP')
 print(f'{lp_position:.2f} LP token is worth {indexed_approach:.2f} ETH tokens using the Indexed approach with 1% of LP')
 ```
 
-<div class="nb-output">{`316.23 LP token is worth 0.00 ETH tokens using the Naive approach with 1% of LP
+<div class="nb-output">{`316.23 LP token is worth 20.00 ETH tokens using the Naive approach with 1% of LP
 316.23 LP token is worth 19.87 ETH tokens using the Indexed approach with 1% of LP`}</div>
 
 #### Indexed Approach
@@ -223,14 +253,14 @@ We can see that the Naive approximation is pretty close to our Indexed solution 
 
 ```python
 lp_position = lp.get_liquidity()
-naive_approximation = 2*lp.get_reserve(eth)*lp_position/(lp.total_supply)
+naive_approximation = 2*lp.get_reserve(eth)*lp_position/lp.get_liquidity()
 indexed_approach = LPQuote(quote_opposing = False).get_amount_from_lp(lp, eth, lp_position)
 
 print(f'{lp_position:.2f} LP token is worth {naive_approximation:.2f} ETH tokens using the Naive approach with 100% of LP')
 print(f'{lp_position:.2f} LP token is worth {indexed_approach:.2f} ETH tokens using the Indexed approach with 100% of LP')
 ```
 
-<div class="nb-output">{`31622.78 LP token is worth 0.00 ETH tokens using the Naive approach with 100% of LP
+<div class="nb-output">{`31622.78 LP token is worth 2000.00 ETH tokens using the Naive approach with 100% of LP
 31622.78 LP token is worth 1000.00 ETH tokens using the Indexed approach with 100% of LP`}</div>
 
 #### Final Check
