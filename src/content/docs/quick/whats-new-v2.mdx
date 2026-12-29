@@ -48,9 +48,10 @@ At v2.0, all 21 primitives shipped with identical behavior to v1.2.0. No breakin
 **Shipped since v2.0**
 
 - `LiveProvider` on-chain snapshots — Uniswap V2 and V3 in v2.1, Balancer and Stableswap in v2.2 (the ABC + stub shipped in v2.0)
-- Corrected results — v2.2.4, v2.2.5 and v2.3 fixed several primitives, so some numbers differ from earlier versions
+- Corrected results — v2.2.4, v2.2.5, v2.3 and v2.4 fixed several primitives, so some numbers differ from earlier versions
 - One clear error, `UnsupportedPoolTypeError`, when a primitive doesn't support a pool type (v2.3)
 - Live Balancer and Stableswap twins charge the pool's own swap fee (v2.3)
+- `ExecuteScript` returns the transactions that a Foundry script sent, and raises a `ScriptError` if the script failed (v2.4) — see [Installation](/installation/) for an example
 
 See the [changelog](/roadmap/#changelog) for what changed in each release.
 

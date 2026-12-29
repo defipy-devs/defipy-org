@@ -88,7 +88,7 @@ out = LPQuote().get_amount(lp_v3, dai, 1000)
 :::caution[Paper value vs settlement value]
 `include_fee=False` (default) returns the **paper** value — what the swap would yield in a frictionless world. `include_fee=True` returns the **settlement** value through the actual pool's fee-aware path. The setting only affects `get_amount` on V2; V3 quotes always include the fee.
 
-**Quoting LP shares.** `get_amount_from_lp` always quotes what the position pays out in one token: both tokens are withdrawn, and the other one is swapped with the pool's fee and price impact. The result is therefore **scale-dependent**, whatever `include_fee` says. Quoting all of a V3 pool's in-range liquidity raises `ValueError`, because nothing is left to swap against. On V3, the quote can be wrong for withdrawals large enough that the swap crosses a tick.
+**Quoting LP shares.** `get_amount_from_lp` always quotes what the position pays out in one token: both tokens are withdrawn, and the other one is swapped with the pool's fee and price impact. The result is therefore **scale-dependent**, whatever `include_fee` says. Quoting all of a V3 pool's in-range liquidity raises `ValueError`, because nothing is left to swap against. On V3, the quote follows the swap across ticks (since v2.4; before that, it could be wrong for a withdrawal whose swap crossed a tick).
 
 Before v2.3.2, the default `quote_opposing=True` counted the fee and price impact twice on V3, and on V2 with `include_fee=True`.
 :::
@@ -104,7 +104,7 @@ opposing_amt = LPQuote().get_amount_from_lp(lp, eth, 100)
 
 ### `get_lp_from_amount(lp, tkn, amount_in, lwr_tick=None, upr_tick=None)`
 
-The inverse of `get_amount_from_lp`. Given a token amount, return the LP-share quantity it corresponds to via `SettlementLPToken().apply(...)`.
+The inverse of `get_amount_from_lp`. Given a token amount, return the LP-share quantity it corresponds to via `SettlementLPToken().apply(...)`. On V3, an amount that the range can't pay raises `ValueError` (since v2.4; before that, it could return a number of shares that didn't pay it).
 
 ```python
 lp_shares = LPQuote().get_lp_from_amount(lp, dai, 1000)
