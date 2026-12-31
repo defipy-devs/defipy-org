@@ -1,0 +1,143 @@
+---
+title: "The DeFiPy Skill"
+description: "Teach Claude, Codex, Cursor and other AI agents to answer liquidity pool questions with exact math, using DeFiPy and State Twins. Install it with one command."
+---
+
+import { LinkCard, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Ask your AI agent about a liquidity pool, and get an answer that was computed instead of guessed. The DeFiPy skill teaches an agent to use DeFiPy for you: which question needs which primitive, how to build the pool, and how to check the result.
+
+```bash
+npx skills add defipy-devs/defipy-skills --skill defipy
+```
+
+It's free and open source, in the [defipy-skills](https://github.com/defipy-devs/defipy-skills) repository on GitHub. It follows the open [Agent Skills](https://agentskills.io) format, so it works in Claude, Claude Code, Codex, Cursor and other agents that support it.
+
+## What you can ask
+
+You don't need to mention DeFiPy. The agent loads the skill when a question is about a pool or a liquidity position.
+
+- "I put $10,000 into ETH/USDC at 3,000 and ETH is now 2,400. What did I lose against holding?"
+- "Build a State Twin of this pool and show me 200 possible outcomes for my position."
+- "What will it cost me to sell 10 ETH into a pool with 1,000 ETH and 3,000,000 USDC?"
+- "Compare a 2,700 to 3,300 range with full range on Uniswap V3 if ETH drops 20%."
+- "What happens to my Curve position if USDC falls to 0.95?"
+
+It covers Uniswap V2 and V3, Balancer and Curve-style Stableswap. Not every question works on every protocol: see the [support table](/agentic-primitives/).
+
+## How it works: State Twins
+
+A [State Twin](/twin-concept/) is an in-memory, replayable copy of an on-chain liquidity pool that an agent can fork, trade against and reason over without touching the chain. The skill teaches the agent to work on twins:
+
+1. **Build a twin** of the pool, from numbers in your question or from a live pool.
+2. **Ask one question** with one [primitive](/agentic-primitives/).
+3. **Fork the twin** before trying a trade, so that the original stays as it was.
+4. **Check the answer** a second way, then report it with its unit and assumptions.
+
+This is the kind of code that the agent writes. It runs offline, with no keys:
+
+```python
+import copy
+from defipy import CalculateSlippage, SimulatePriceMove, Swap
+from defipy.twin import StateTwinBuilder, V2PoolSnapshot
+
+snapshot = V2PoolSnapshot(pool_id="eth_usdc", token0_name="ETH", token1_name="USDC",
+                          reserve0=1000, reserve1=3_000_000)
+twin = StateTwinBuilder().build(snapshot)
+eth = twin.factory.token_from_exchange[twin.name]["ETH"]
+
+# Ask a question. The twin doesn't change
+quote = CalculateSlippage().apply(twin, eth, 10)
+print(f"Quoted slippage on 10 ETH: {quote.slippage_pct:.2%}")
+
+# Fork the twin, and make the trade on the fork
+fork = copy.deepcopy(twin)
+received = Swap().apply(fork, eth, "trader", 10)
+print(f"Received on the fork: {received:,.2f} USDC")
+print(f"Price: {twin.get_price(eth):,.2f} on the twin, {fork.get_price(eth):,.2f} on the fork")
+
+# Try several futures from the same starting point
+for move in (-0.30, 0.30):
+    result = SimulatePriceMove().apply(twin, price_change_pct=move, position_size_lp=100)
+    print(f"ETH {move:+.0%}: impermanent loss {result.il_at_new_price:.2%}")
+```
+
+```text
+Quoted slippage on 10 ETH: 1.28%
+Received on the fork: 29,614.74 USDC
+Price: 3,000.00 on the twin, 2,940.98 on the fork
+ETH -30%: impermanent loss -1.57%
+ETH +30%: impermanent loss -0.85%
+```
+
+## Install
+
+<Tabs>
+  <TabItem label="Skills CLI (most agents)">
+    The [`skills`](https://github.com/vercel-labs/skills) command line tool needs Node.js.
+
+    ```bash
+    npx skills add defipy-devs/defipy-skills --skill defipy
+    ```
+
+    Add `-g` to install it for all your projects, or `-a claude-code` to choose the agent.
+  </TabItem>
+  <TabItem label="By hand">
+    ```bash
+    git clone https://github.com/defipy-devs/defipy-skills.git
+    cd defipy-skills
+
+    # Claude Code, all projects
+    mkdir -p ~/.claude/skills && cp -R skills/defipy ~/.claude/skills/
+
+    # Codex, all projects
+    mkdir -p ~/.agents/skills && cp -R skills/defipy ~/.agents/skills/
+    ```
+  </TabItem>
+  <TabItem label="Claude app">
+    Make a ZIP file of the skill's folder, then upload it in Claude under **Customize > Skills**. The [README](https://github.com/defipy-devs/defipy-skills#in-the-claude-app) has the steps.
+  </TabItem>
+</Tabs>
+
+The skill needs Python 3.10 or later and DeFiPy 2.4.0 or later. The agent can install the package itself, or you can do it first with `pip install 'defipy>=2.4.0'`. For live pools, use `pip install 'defipy[chain]>=2.4.0'` and set the `DEFIPY_LIVE_RPC` environment variable to your RPC endpoint.
+
+To check that it works, ask:
+
+> I put $10,000 into ETH/USDC at 3,000 with a 2,700 to 3,300 range on Uniswap V3, and ETH is now 2,400. How am I doing?
+
+The answer should be an impermanent loss of about 9.1%, and a position worth about $8,228 before fees.
+
+## Skill or MCP server?
+
+| | The skill | The [MCP server](/binding-to-claude/) |
+|---|---|---|
+| What the agent gets | Instructions for writing and running DeFiPy code | 10 ready-made tools to call |
+| Pools | Any pool you describe, and live pools | Four synthetic pools |
+| Primitives | All 21, plus trades and simulations | 10 of the 21 |
+| What the agent needs | A place to run Python | An MCP client |
+
+Use the skill for questions about your own pools and positions. The MCP server is a reference to build your own tools from.
+
+## Limits
+
+- **It doesn't trade.** DeFiPy doesn't sign or send transactions. The one exception is `ExecuteScript`, which runs your own Foundry scripts. The skill tells the agent to use it only on a local test node, unless you explicitly ask for another chain.
+- **It never needs your private key.** The skill tells the agent not to ask for one.
+- **A twin is a snapshot.** The real pool moves on, so take a new one before you act on a result.
+- **Gas is not included**, and large trades on live V3 pools can come out wrong, because a live V3 twin holds only the liquidity at the current price.
+
+The results are measurements and scenarios, not financial advice.
+
+## Learn more
+
+<CardGrid>
+  <LinkCard
+    title="defipy-skills on GitHub"
+    href="https://github.com/defipy-devs/defipy-skills"
+    description="The skill itself, two scripts that you can run without an agent, and the full README."
+  />
+  <LinkCard
+    title="State Twin Concept"
+    href="/twin-concept/"
+    description="The idea that the skill is built on."
+  />
+</CardGrid>

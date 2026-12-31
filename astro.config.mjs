@@ -80,6 +80,7 @@ export default defineConfig({
 					label: 'Getting Started',
 					items: [
 						{ label: 'Quick Start', slug: 'quick' },
+						{ label: 'DeFiPy Skill for AI Agents', slug: 'agent-skill', badge: 'New' },
 						{ label: "What's New (v2)", slug: 'quick/whats-new-v2' },
 						{ label: 'Installation', slug: 'installation' },
 						{ label: 'Legal', slug: 'legal' },
