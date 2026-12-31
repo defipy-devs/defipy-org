@@ -5,6 +5,14 @@ description: "From desktop tool to industrial infrastructure. v1 was built for t
 
 **From desktop tool to industrial infrastructure.** v1 was built for the research analyst — a library you imported into a notebook to answer questions about a pool. v2 is built for the agentic era — the same primitives now ship as MCP tools, callable by autonomous systems at production scale. The math didn't change. The surface around it did.
 
+**New: the DeFiPy skill for AI agents**
+
+The [DeFiPy skill](/agent-skill/) teaches Claude, Codex, Cursor and other agents to answer liquidity pool questions with DeFiPy. The agent builds a [State Twin](/twin-concept/) of the pool, asks its question on that, and tests a trade on a fork. It needs DeFiPy 2.4.0 or later.
+
+```bash
+npx skills add defipy-devs/defipy-skills --skill defipy
+```
+
 **Agentic Primitives — the v2 foundation**
 
 The 21 stateless, typed analytics primitives are the core of v2 — all present since v1.2.0, now exposed as MCP tools without coupling DeFiPy to any specific LLM framework. The library itself remains pure analytics: zero LLM dependencies, zero network calls at core. Each primitive follows a three-line interface — stateless construction, computation at `.apply()`, typed dataclass return — making them callable identically from a notebook or from an LLM via MCP. They cover 9 categories of DeFi analytics:
