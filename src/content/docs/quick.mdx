@@ -3,6 +3,51 @@ title: "Quick Start"
 description: "DeFiPy's primitives are organized into two layers — Core Primitives and Agentic Primitives — both dispatching across Uniswap V2, Uniswap V3, Balancer, and Stableswap through a unified interface."
 ---
 
+## Your first five minutes
+
+Install DeFiPy. It needs Python 3.10 or later:
+
+```bash
+pip install defipy
+```
+
+Now build a pool, and ask it a question. The pool is a [State Twin](/twin-concept/): a copy that lives in your computer's memory, so you need no wallet, keys or blockchain connection.
+
+```python
+from defipy import CalculateSlippage
+from defipy.twin import StateTwinBuilder, V2PoolSnapshot
+
+# A Uniswap V2 pool with 1,000 ETH and 3,000,000 USDC
+snapshot = V2PoolSnapshot(pool_id="my_pool", token0_name="ETH", token1_name="USDC",
+                          reserve0=1000, reserve1=3_000_000)
+pool = StateTwinBuilder().build(snapshot)
+
+# What would it cost to sell 10 ETH?
+eth = pool.factory.token_from_exchange[pool.name]["ETH"]
+trade = CalculateSlippage().apply(pool, eth, 10)
+
+print(f"Price now:     {trade.spot_price:,.2f} USDC per ETH")
+print(f"You would get: {trade.execution_price:,.2f} USDC per ETH")
+print(f"Slippage:      {trade.slippage_pct:.2%}")
+```
+
+```text
+Price now:     3,000.00 USDC per ETH
+You would get: 2,961.47 USDC per ETH
+Slippage:      1.28%
+```
+
+Your trade moves the price, and the pool charges a 0.3% fee, so you get less than the price you see. Change the `10` to `100` and run it again to see how much more a large trade costs.
+
+That's the pattern for most of DeFiPy: build a pool, then ask it one question. From here, you can:
+
+- **Ask other questions** with the [21 agentic primitives](/agentic-primitives/), such as how a position is doing or what a price drop would cost.
+- **Use a real pool** with [LiveProvider](/live-provider/).
+- **Let an AI assistant write the code** with the [DeFiPy skill](/agent-skill/).
+- **Build and trade on pools step by step**, in the rest of this page.
+
+## The two layers of DeFiPy
+
 DeFiPy's primitives are organized into two layers — **Core Primitives** and **Agentic Primitives** — both dispatching across Uniswap V2, Uniswap V3, Balancer, and Stableswap through a unified interface.
 
 **Core Primitives** are the execution layer. They handle pool initialization, swapping, liquidity management, and quoting — the operations that mutate pool state. See the [Core Primitives Overview](/core-primitives/) for the full availability grid.
