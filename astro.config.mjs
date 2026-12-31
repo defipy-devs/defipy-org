@@ -99,6 +99,7 @@ export default defineConfig({
 						{ label: 'Core Primitives', slug: 'core-primitives' },
 						{ label: 'Agentic Primitives', slug: 'agentic-primitives' },
 						{ label: 'The Primitive Interface', slug: 'primitive-interface' },
+						{ label: 'Liquidity Trees', slug: 'liquidity-trees' },
 						{
 							label: 'State Twin',
 							collapsed: true,

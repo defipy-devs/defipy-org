@@ -15,24 +15,13 @@ quantitative properties of decentralized exchanges and liquidity pools.
 
 **Talk:** Liquidity Trees — A Framework for Analyzing DeFi Liquidity
 
-At ETHDenver 2024, DeFiPy was used to demonstrate the concept of
-**liquidity trees**, a structural representation of how liquidity
-is distributed across decentralized exchange pools.
+At ETHDenver 2024, Ian Moore introduced **liquidity trees**: a way to put
+the same deposit to work in more than one pool.
 
-Liquidity trees model the relationships between trading pairs and
-liquidity routes as a hierarchical structure. By organizing pools
-and token pairs in this way, it becomes possible to analyze:
+LP tokens of a *parent* pool back an **index token**. A *child* pool then
+trades that index token against one of the parent's own tokens, so an
+investor in the tree earns fees from both pools.
 
-- liquidity distribution across trading paths
-- capital efficiency within AMM ecosystems
-- routing behavior across interconnected pools
-- the structural topology of DeFi liquidity networks
-
-During the presentation, the **DeFiPy Python SDK** was used to
-reconstruct liquidity states and explore how these structures
-can be analyzed programmatically.
-
-This approach illustrates how DeFi analytics can move beyond
-individual pools toward **system-level liquidity analysis**.
+Read more in [Liquidity Trees](/liquidity-trees/), with an example to run.
 
 🔗 [Watch presentation \>\>](https://www.youtube.com/watch?v=irUM-aB9UFk)

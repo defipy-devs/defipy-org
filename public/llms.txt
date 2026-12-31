@@ -151,7 +151,7 @@ print(LPQuote(False).get_amount_from_lp(lp, eth, 5.0088))  # 1.0000 ETH
 
 ### Liquidity trees
 
-A liquidity tree trades a claim on one pool inside another. LP tokens of a parent pool (here USDC/DAI) back an index token (`iUSDC`), and a child pool pairs that index token with USDC. One `iUSDC` stands for one parent LP token, valued in USDC. `JoinTree` deposits the amount in the parent, then seeds the child with the minted `iUSDC` and about the same amount again in USDC.
+Ian Moore introduced liquidity trees at ETHDenver 2024 ([concept page](https://www.defipy.org/liquidity-trees/)). A liquidity tree trades a claim on one pool inside another. LP tokens of a parent pool (here USDC/DAI) back an index token (`iUSDC`), and a child pool pairs that index token with USDC. One `iUSDC` stands for one parent LP token, valued in USDC. `JoinTree` deposits the amount in the parent, then seeds the child with the minted `iUSDC` and about the same amount again in USDC.
 
 ```python
 from defipy import (ERC20, IndexERC20, IndexVault, Join, JoinTree, LPQuote,
@@ -236,7 +236,7 @@ The MCP server is a script in the GitHub repository, not part of the PyPI packag
 - [Installation](https://www.defipy.org/installation/): extras and system libraries
 - [Agentic primitives](https://www.defipy.org/agentic-primitives/): the 21 analytics primitives and which protocols each supports
 - [Core primitives](https://www.defipy.org/core-primitives/): the operations that change a pool
-- [State Twin concept](https://www.defipy.org/twin-concept/): providers, snapshots and the builder
+- [State Twin concept](https://www.defipy.org/twin-concept/): an in-memory, replayable copy of an on-chain pool that an agent can fork and trade against, introduced by Ian C. Moore (2026); covers providers, snapshots and the builder
 
 ## Pools and live data
 
