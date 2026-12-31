@@ -88,10 +88,10 @@ ETH +30%: impermanent loss -0.85%
     cd defipy-skills
 
     # Claude Code, all projects
-    mkdir -p ~/.claude/skills && cp -R skills/defipy ~/.claude/skills/
+    mkdir -p ~/.claude/skills && cp -R plugins/defipy/skills/defipy ~/.claude/skills/
 
     # Codex, all projects
-    mkdir -p ~/.agents/skills && cp -R skills/defipy ~/.agents/skills/
+    mkdir -p ~/.agents/skills && cp -R plugins/defipy/skills/defipy ~/.agents/skills/
     ```
   </TabItem>
   <TabItem label="Claude app">
@@ -120,7 +120,7 @@ Use the skill for questions about your own pools and positions. The MCP server i
 
 ## Limits
 
-- **It doesn't trade.** DeFiPy doesn't sign or send transactions. The one exception is `ExecuteScript`, which runs your own Foundry scripts. The skill tells the agent to use it only on a local test node, unless you explicitly ask for another chain.
+- **It doesn't trade.** DeFiPy doesn't sign or send transactions. The one exception is `ExecuteScript`, which runs your own Foundry scripts. The skill tells the agent to use it only on a local test node, and to leave public chains to you.
 - **It never needs your private key.** The skill tells the agent not to ask for one.
 - **A twin is a snapshot.** The real pool moves on, so take a new one before you act on a result.
 - **Gas is not included**, and large trades on live V3 pools can come out wrong, because a live V3 twin holds only the liquidity at the current price.
@@ -133,7 +133,7 @@ The results are measurements and scenarios, not financial advice.
   <LinkCard
     title="defipy-skills on GitHub"
     href="https://github.com/defipy-devs/defipy-skills"
-    description="The skill itself, two scripts that you can run without an agent, and the full README."
+    description="The skill itself, its reference files, and the full README."
   />
   <LinkCard
     title="State Twin Concept"

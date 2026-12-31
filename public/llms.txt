@@ -261,7 +261,7 @@ The MCP server is a script in the GitHub repository, not part of the PyPI packag
 ## Agents and MCP
 
 - [DeFiPy skill](https://www.defipy.org/agent-skill/): an Agent Skill that teaches coding agents to use DeFiPy on State Twins. Install: `npx skills add defipy-devs/defipy-skills --skill defipy`
-- [Skill source](https://raw.githubusercontent.com/defipy-devs/defipy-skills/main/skills/defipy/SKILL.md): the skill's instructions, with a question-to-primitive table and common traps
+- [Skill source](https://raw.githubusercontent.com/defipy-devs/defipy-skills/main/plugins/defipy/skills/defipy/SKILL.md): the skill's instructions, with a question-to-primitive table and common traps
 - [Tools reference](https://www.defipy.org/agentic-tools-reference/): the `defipy.tools` module
 - [Binding to Claude](https://www.defipy.org/binding-to-claude/): Claude Desktop and Claude Code setup
 - [MCP server guide](https://raw.githubusercontent.com/defipy-devs/defipy/main/python/mcp/README.md): configuration, tools and troubleshooting
