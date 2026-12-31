@@ -1,0 +1,74 @@
+---
+title: "Liquidity Trees"
+description: "A liquidity tree indexes the LP tokens of one pool and pairs them in a second pool, so that one deposit can earn fees in both. Introduced by Ian Moore at ETHDenver 2024."
+---
+
+A **liquidity tree** puts one deposit to work in two pools. LP tokens of a *parent* pool back an **index token**, and a *child* pool trades that index token against one of the parent's own tokens. An investor in the tree earns fees from both.
+
+Ian Moore introduced liquidity trees at ETHDenver 2024. You can [watch the talk](https://www.youtube.com/watch?v=irUM-aB9UFk).
+
+## Why
+
+Most of the money in a constant product pool sits idle. When the price rises by 5%, trading takes only about 2.4% of one reserve. The rest waits for prices that the market may never reach. A tree lets a claim on that capital trade in a second market.
+
+## How it works
+
+1. **Start with a parent pool**, such as USDC/DAI, with $x \cdot y = L^2$. A deposit gives you LP tokens.
+2. **Index the LP tokens.** An index token, here `iUSDC`, is a claim on parent LP tokens, valued in USDC. Its worth in USDC changes as the parent pool does.
+3. **Pair the index token in a child pool**, here USDC/`iUSDC`. Your LP tokens there earn the child's fees, while the index tokens behind them keep earning in the parent.
+
+One parent and one child make a *simple tree*. More children can be added, such as `iUSDC` against DAI, or `iUSDC` against `iDAI`.
+
+A tree needs an exact price for LP tokens in just one of the pool's two tokens. That is the [indexing problem](/tutorials/uniswapv2/indexing-problem/), and [`LPQuote`](/api/primitive/core/lp-quote/) solves it.
+
+## Build one
+
+```python
+from defipy import (ERC20, IndexERC20, IndexVault, Join, JoinTree, LPQuote,
+                    SwapDeposit, SwapIndexMint, UniswapExchangeData, UniswapFactory)
+
+factory = UniswapFactory("factory", "0x2")
+
+# Parent: USDC/DAI
+usdc, dai = ERC20("USDC", "0x09"), ERC20("DAI", "0x111")
+parent = factory.deploy(UniswapExchangeData(tkn0=usdc, tkn1=dai, symbol="LP", address="0x011"))
+Join().apply(parent, "user", 100_000, 100_000)
+
+# Child: USDC/iUSDC
+vault = IndexVault("vault", "0x7")
+iusdc = IndexERC20("iUSDC", "0x10", usdc, parent)       # "i" + the parent token's name
+child_usdc = ERC20("USDC", "0x09")                      # a new object with its own balance
+child = factory.deploy(UniswapExchangeData(tkn0=child_usdc, tkn1=iusdc, symbol="LP1", address="0x012"))
+JoinTree().apply(child, "user", vault, 10_000)
+
+# JoinTree deposits USDC alone, which tips the parent. Bring it back to 1:1
+SwapDeposit().apply(parent, dai, "user", parent.get_reserve(usdc) - parent.get_reserve(dai))
+
+# Invest 100 USDC: deposit in the parent, mint iUSDC, deposit that in the child
+SwapIndexMint(vault, opposing=False).apply(parent, usdc, "investor", 100)
+minted = child.convert_to_human(vault.index_tokens["iUSDC"]["last_lp_deposit"])
+SwapDeposit().apply(child, iusdc, "investor", minted)
+
+# Value it in USDC, through both pools
+quote = LPQuote(False)
+index = quote.get_amount_from_lp(child, iusdc, child.get_liquidity_from_provider("investor"))
+print(f"{quote.get_amount_from_lp(parent, usdc, index):.2f} USDC")
+```
+
+```text
+99.40 USDC
+```
+
+`iUSDC` stands for parent *LP tokens*, not for USDC, so always convert it through the parent pool, as the last lines do.
+
+## Does it pay?
+
+Not by itself. The 100 USDC starts at 99.40, because entering costs the fees of two pools. The tree has to earn that back.
+
+The two yields don't simply add up either. The child holds half of its value in index tokens, and only that half keeps earning in the parent. So the tree beats the parent when the fee return in the child is more than about half of the return in the parent. That depends on how much the child pool trades. Gas and smart contract risk come on top.
+
+## Go further
+
+- [Indexing Problem](/tutorials/uniswapv2/indexing-problem/): what LP tokens are worth in one token
+- [Book](/ecosystem/book/): chapter 7 of the second edition has the math and a full simulation
+- [Companion notebooks](https://github.com/defipy-devs/defipy-book): the chapter 7 simulation, ready to run

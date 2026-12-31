@@ -11,7 +11,9 @@ import { Card, CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/comp
 - [BalancerPy](https://github.com/defipy-devs/balancerpy)
 - [StableswapPy](https://github.com/defipy-devs/stableswappy)
 
-New here? The [Quick Start](/quick/) walks through the essential Core Primitives — pool setup, `Join`, `Swap` — protocol by protocol. For onchain event access, use [LiveProvider](/live-provider/), which demonstrates the [State Twin concept](/twin-concept/). The [fork-and-evaluate worked example](/fork-evaluate/) is the canonical demonstration of the pattern against live mainnet state.
+A **State Twin** is an in-memory, replayable copy of an on-chain liquidity pool that an agent can fork, trade against and reason over without touching the chain. Introduced by Ian C. Moore (2026), State Twins are the idea that DeFiPy v2 is built around: [read the concept](/twin-concept/), or see [one pool forked many ways](/fork-evaluate/).
+
+New here? The [Quick Start](/quick/) walks through the essential Core Primitives — pool setup, `Join`, `Swap` — protocol by protocol. To build a twin of a live pool, use [LiveProvider](/live-provider/). To read onchain events, use [Web3Scout](https://github.com/defipy-devs/web3scout).
 
 > 📄 Research Paper: <a href="https://arxiv.org/abs/2605.11522"><img src="https://img.shields.io/badge/arXiv-2605.11522-b31b1b.svg" alt="arXiv" style="display: inline; vertical-align: middle;" /></a> &nbsp;·&nbsp; 📚 Legacy Docs: [defipy.readthedocs.io](https://defipy.readthedocs.io/en/latest/)
 
@@ -59,19 +61,29 @@ provider = MockProvider()
 builder = StateTwinBuilder()
 lp = builder.build(provider.snapshot("eth_dai_v2"))
 
-# Ask the primitive: why is this LP position gaining or losing money?
+# A 1% share of the pool, deposited when ETH was at 80 DAI. It's now at 100.
+# Why is this LP position gaining or losing money?
 result = AnalyzePosition().apply(
     lp,
-    lp_init_amt = 1.0,
-    entry_x_amt = 1000,
-    entry_y_amt = 100000,
+    lp_init_amt = 100,
+    entry_x_amt = 11.1803,
+    entry_y_amt = 894.427,
 )
 
 print(f"Diagnosis:    {result.diagnosis}")
-print(f"Net PnL:      {result.net_pnl:.4f}")
-print(f"IL %:         {result.il_percentage:.4f}")
-print(f"Current val:  {result.current_value:.4f}")
+print(f"Net PnL:      {result.net_pnl:.4f} ETH")
+print(f"IL:           {result.il_percentage:.2%}")
+print(f"Current val:  {result.current_value:.4f} ETH")
 ```
+
+```text
+Diagnosis:    il_dominant
+Net PnL:      -0.1246 ETH
+IL:           -0.62%
+Current val:  20.0000 ETH
+```
+
+`Net PnL` compares the position with holding the two tokens. It's about 0.12 ETH behind, because the price moved and the pool has earned no fees yet.
 
 `MockProvider` ships canonical synthetic pools; `StateTwinBuilder` turns a snapshot into a usable exchange object; any primitive that supports the pool type runs against it (see the [support table](/agentic-primitives/)). The same pattern works against live chain state via `LiveProvider` — the primitives don't care where the pool state came from:
 
@@ -125,7 +137,7 @@ Most Python DeFi libraries wrap chain queries from The Graph. DeFiPy ships the *
     ```bash
     pip install 'defipy[chain]'
     ```
-    Adds [Web3Scout](https://github.com/defipy-devs/web3scout) and `web3.py` for live chain integration via `LiveProvider`. The `[book]` extra carries the same packages with textbook-chapter-9 framing — either works for either purpose.
+    Adds [Web3Scout](https://github.com/defipy-devs/web3scout) and `web3.py` for live chain integration via `LiveProvider`. The `[book]` extra carries the same packages, for the book's examples — either works for either purpose.
   </TabItem>
 </Tabs>
 

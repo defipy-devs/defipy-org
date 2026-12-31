@@ -58,7 +58,7 @@ Alternatively, commit a `.mcp.json` at your project root:
 Open a session and ask one of these:
 
 - "Is the `eth_dai_v2` pool healthy? Any rug signals?"
-- "I have 10 LP tokens in the `eth_dai_balancer_50_50` pool where I deposited 1000 ETH and 100000 DAI. What's my IL if ETH drops 30%?"
+- "I have 10 LP tokens in the `eth_dai_balancer_50_50` pool where I deposited 100 ETH and 10000 DAI. What's my IL if ETH drops 30%?"
 - "How exposed is a `usdc_dai_stableswap_A10` position to a 5% USDC depeg versus just holding?"
 
 Claude reads the tool descriptions, picks the appropriate tool, picks a compatible pool recipe, calls the MCP server, and returns a structured answer.
@@ -71,7 +71,7 @@ Every tool invocation writes one line of structured JSON to the MCP server's std
 {"ts": "2026-04-23T22:31:14.479Z", "tool": "AnalyzePosition",
  "pool_id": "eth_dai_v2", "args": {...}, "status": "ok",
  "duration_ms": 0.26,
- "result_summary": "diagnosis=il_dominant, net_pnl=-1999.80"}
+ "result_summary": "diagnosis=il_dominant, net_pnl=-0.12"}
 ```
 
 Claude Desktop surfaces MCP stderr through its developer console: **Help → Developer → Toggle Developer Tools**, then the Console tab while tools run.

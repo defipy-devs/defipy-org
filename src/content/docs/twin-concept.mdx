@@ -1,7 +1,11 @@
 ---
 title: "State Twin Concept"
-description: "DeFi agents today are stuck in a posture they didn't choose. Every reasoning step has to wait for a chain confirmation. Every \"what if?\" requires an actual…"
+description: "A State Twin is an in-memory, replayable copy of an on-chain liquidity pool that an agent can fork, trade against and reason over without touching the chain."
 ---
+
+> A **State Twin** is an in-memory, replayable copy of an on-chain liquidity pool that an agent can fork, trade against and reason over without touching the chain.
+
+State Twins were introduced by Ian C. Moore in 2026, in the paper [*State Twins: An Off-Chain Substrate for Agentic Reasoning over Decentralized Finance Protocols*](https://arxiv.org/abs/2605.11522), and DeFiPy v2 is the open-source implementation. To refer to the idea, see [How to cite](#how-to-cite).
 
 ## The architectural claim
 
@@ -166,3 +170,21 @@ class CSVProvider(StateTwinProvider):
 :::note
 MockProvider returns bare exchange objects via the snapshot → builder path; it does not return the test-context dataclass (`.eth`, `.dai`, `.entry_x_amt`, etc.) that `conftest` fixtures provide. Test context is the caller's responsibility.
 :::
+
+## How to cite
+
+If you use State Twins in your own work, please cite the paper:
+
+> Ian C. Moore. *State Twins: An Off-Chain Substrate for Agentic Reasoning over Decentralized Finance Protocols*. arXiv:2605.11522, 2026.
+
+```bibtex
+@misc{moore2026statetwins,
+  title         = {State Twins: An Off-Chain Substrate for Agentic Reasoning over Decentralized Finance Protocols},
+  author        = {Moore, Ian C.},
+  year          = {2026},
+  eprint        = {2605.11522},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DC},
+  url           = {https://arxiv.org/abs/2605.11522}
+}
+```
