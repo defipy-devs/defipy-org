@@ -15,6 +15,16 @@ The core install is the pure analytics engine — AMM math, primitives, State Tw
 If you're on zsh (the default shell on macOS), wrap any install spec with extras in single quotes — `pip install 'defipy[agentic]'` — so zsh doesn't try to glob the brackets. Without the quotes you'll see `zsh: no matches found`. Bash users can use either form.
 :::
 
+**Skill install (Claude Code, Codex, Cursor)**
+
+To let an AI agent answer pool questions with DeFiPy, add the [DeFiPy skill](/agent-skill/). This command needs Node.js:
+
+``` console
+npx skills add defipy-devs/defipy-skills --skill defipy
+```
+
+Add `-g` to install it for all your projects instead of the current one. The command adds only the skill, not the Python package. The agent can install DeFiPy itself when it needs it, or you can run `pip install 'defipy>=2.4.0'` first. For the Claude app, or to install by hand, see [the skill page](/agent-skill/#install).
+
 **MCP install (Claude Desktop / Claude Code demo)**
 
 To run the MCP server that exposes DeFiPy's primitives as tools to Claude Desktop, Claude Code, or any MCP-compatible client, install the `[mcp]` extra:
