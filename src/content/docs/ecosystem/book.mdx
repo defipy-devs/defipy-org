@@ -1,17 +1,28 @@
 ---
-title: "Book (coming soon)"
-description: "DeFiPy v2: Python SDK for Agentic DeFi, the second edition of the DeFiPy book, is on its way. A first look at liquidity trees, State Twins, agentic primitives, exact math for language models, and agents that ask before they act."
+title: "The DeFiPy Book"
+description: "DeFiPy v2: Python SDK for Agentic DeFi, the second edition of the DeFiPy book, is out now on Leanpub. It covers AMM math, liquidity trees, State Twins, agentic primitives, exact math for language models, and agents that ask before they act."
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkButton, LinkCard } from '@astrojs/starlight/components';
 
-## 📘 DeFiPy v2: Python SDK for Agentic DeFi
+<div class="book-hero">
+<a href="https://leanpub.com/defipy"><img src="/img/book_cover_v2.jpg" alt="Front cover of DeFiPy v2: Python SDK for Agentic DeFi, Second Edition, by Ian C. Moore, PhD" width="720" height="1039" /></a>
+<div>
+
+## DeFiPy v2: Python SDK for Agentic DeFi
 
 **Second edition, by Ian C. Moore, PhD**
 
-The new book starts with the math of a single swap, and ends with an agent that watches your liquidity position and asks before it acts. There are twelve chapters, and each one comes with a notebook, so you can try every idea as you read about it.
+The book starts with the math of a single swap, and ends with an agent that watches your liquidity position and asks before it acts. There are twelve chapters, and each one comes with a notebook, so you can try every idea as you read about it.
 
-Here's a first look at what's inside.
+<LinkButton href="https://leanpub.com/defipy" icon="external">Get the book on Leanpub</LinkButton>
+<LinkButton href="/files/defipy-v2-sample.pdf" variant="secondary" icon="document" download="defipy-v2-sample.pdf">Download a free sample</LinkButton>
+
+{/* When the second edition is live on Amazon, replace this line with a LinkButton to it. */}
+The Leanpub edition is a PDF. Paperback and Kindle editions will follow on Amazon. The sample is a 46-page PDF with the full table of contents, the preface and Chapter 1.
+
+</div>
+</div>
 
 ## Unique to DeFiPy
 
@@ -65,13 +76,13 @@ Here's a first look at what's inside.
 - **Real trades, replayed.** Pull swaps from Ethereum with [Web3Scout](https://github.com/defipy-devs/web3scout), rebuild the pool in memory one trade at a time, and deploy a pool of your own on a local test chain. *(Chapter 8)*
 - **Numbers that you can reproduce.** The book lists the exact package versions behind its output, so you can run the examples and compare. An API reference rounds it off. *(All chapters, and Appendix A)*
 
-## While you wait
+## Go further
 
 <CardGrid>
   <LinkCard
     title="Companion notebooks"
     href="https://github.com/defipy-devs/defipy-book"
-    description="The notebooks for the second edition are already on GitHub, one for each chapter."
+    description="The notebooks for the second edition are on GitHub, one for each chapter."
   />
   <LinkCard
     title="The State Twins paper"

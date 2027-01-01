@@ -164,3 +164,38 @@ h1.page-title {
 	font-weight: 400;
 	line-height: normal;
 }
+
+/* Book page: cover beside the introduction, stacked on narrow screens */
+.book-hero {
+	display: grid;
+	grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+	gap: 2rem;
+	align-items: start;
+}
+.book-hero > * {
+	margin-top: 0 !important;
+}
+.book-hero img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 4px;
+	box-shadow: var(--sl-shadow-md);
+}
+.book-hero .sl-link-button {
+	margin-block: 0.5rem;
+}
+.book-hero .sl-link-button.primary {
+	background-color: var(--sl-color-accent);
+	border-color: var(--sl-color-accent);
+	color: #fff;
+}
+@media (max-width: 50rem) {
+	.book-hero {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.book-hero img {
+		max-width: 15rem;
+		margin-inline: auto;
+	}
+}

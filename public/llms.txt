@@ -279,4 +279,5 @@ The MCP server is a script in the GitHub repository, not part of the PyPI packag
 
 - [Changelog](https://raw.githubusercontent.com/defipy-devs/defipy/main/CHANGELOG.md): results that changed between 2.2.4 and 2.4.0
 - [DeFiPy on GitHub](https://github.com/defipy-devs/defipy): source code
+- [The DeFiPy book](https://www.defipy.org/ecosystem/book/): *DeFiPy v2: Python SDK for Agentic DeFi*, second edition, by Ian C. Moore; on sale at https://leanpub.com/defipy, with a [free sample](https://www.defipy.org/files/defipy-v2-sample.pdf)
 - [State Twins paper](https://arxiv.org/abs/2605.11522): the design behind the twins
