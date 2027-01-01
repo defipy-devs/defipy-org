@@ -133,6 +133,7 @@ export default defineConfig({
 						{ label: 'Uniswap V3 Math', slug: 'math/univ3-math' },
 						{ label: 'Balancer Math', slug: 'math/balancer-math' },
 						{ label: 'Stableswap Math', slug: 'math/stableswap-math' },
+						{ label: 'Pool Balancing Math', slug: 'math/pool-balancing-math' },
 					],
 				},
 

@@ -79,6 +79,8 @@ Hold TKN1 amount: 20.00, Hold TKN2 amount: 200.00`}</div>
 
 ### Simulate AMM
 
+`CorrectReserves` moves the pool to the market price at every step; for the math behind it, see [Pool Balancing Math](/math/pool-balancing-math/).
+
 ```python
 arb = CorrectReserves(lp, x0 = p_arr[0])
 TKN_amt = TokenDeltaModel(100)

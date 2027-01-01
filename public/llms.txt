@@ -273,6 +273,7 @@ The MCP server is a script in the GitHub repository, not part of the PyPI packag
 - [Uniswap V3 math](https://www.defipy.org/math/univ3-math/)
 - [Balancer math](https://www.defipy.org/math/balancer-math/)
 - [Stableswap math](https://www.defipy.org/math/stableswap-math/)
+- [Pool balancing math](https://www.defipy.org/math/pool-balancing-math/): moving a Uniswap pool to a market price with `CorrectReserves` and `SolveDeltasRobust`
 
 ## Source and background
 
