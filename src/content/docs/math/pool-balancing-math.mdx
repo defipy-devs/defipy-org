@@ -1,0 +1,273 @@
+---
+title: "Pool Balancing Math"
+description: "How much has to trade for a liquidity pool to match a new market price: the math behind SolveDeltas and SolveDeltasRobust in UniswapPy."
+---
+
+* [Medium Article: How to Simulate a Liquidity Pool for Decentralized Finance](https://medium.com/@icmoore/simulating-a-liquidity-pool-for-decentralized-finance-6f357ec8564b)
+
+* In this tutorial, we review the following:
+    * The original `SolveDeltas` math
+    * The problem with it
+    * The `SolveDeltasRobust` solution
+    * A worked example
+    * How to use it on V2 and V3 pools
+
+When we simulate a liquidity pool, the market price moves at every step and the pool has to follow. So at each step we need to answer one question: how much of each token has to move in and out of the pool for its price to match the market?
+
+The code on this page needs UniswapPy 1.7.17 or later (`pip install -U uniswappy`).
+
+```python
+from uniswappy import *
+import numpy as np
+
+def setup_pool(eth_amount, dai_amount):
+    eth = ERC20("ETH", "0x09")
+    dai = ERC20("DAI", "0x111")
+    exchg_data = UniswapExchangeData(tkn0 = eth, tkn1 = dai, symbol="LP", address="0x011")
+    factory = UniswapFactory("ETH pool factory", "0x2")
+    lp = factory.deploy(exchg_data)
+    Join().apply(lp, 'user', eth_amount, dai_amount)
+    return lp
+```
+
+## The original SolveDeltas math
+
+Let $x$ and $y$ be the pool's reserves, so that its price (of token $x$, in units of token $y$) is $y/x$. The market moves to a new price $p$, which is a change of
+
+$$
+\Delta p = p - \frac{y}{x}
+$$
+
+Let $\Delta x > 0$ and $\Delta y > 0$ be the sizes of the two amounts that trade. We need two conditions to solve for them.
+
+### Condition 1: the pool ends at the market price
+
+When the price goes up, $\Delta x$ leaves the pool and $\Delta y$ comes in, so
+
+$$
+\Delta p = \frac{y + \Delta y}{x - \Delta x} - \frac{y}{x}
+$$
+
+Putting both terms over the same denominator gives
+
+$$
+\Delta p = \frac{x \Delta y + y \Delta x}{x^2 - x \Delta x}
+$$
+
+When the price goes down, the tokens flow the other way, and the same steps give
+
+$$
+\Delta p = -\frac{x \Delta y + y \Delta x}{x^2 + x \Delta x}
+$$
+
+### Condition 2: the trade happens at the market price
+
+Both amounts are worth the same at the new price, so
+
+$$
+\frac{\Delta y}{\Delta x} = p
+$$
+
+Together these are two non-linear equations in two unknowns. `SolveDeltas` hands them to a numerical root-finder, `fsolve` from SciPy, and then attaches the signs: $(-\Delta x, +\Delta y)$ when the price goes up, and $(+\Delta x, -\Delta y)$ when it goes down.
+
+## The problem
+
+The math above is fine. The trouble is in how it gets solved. The two amounts have to be positive, but `fsolve` doesn't know that, so `SolveDeltas` wraps them in absolute values:
+
+$$
+\frac{x |\Delta y| + y |\Delta x|}{x^2 - x |\Delta x|} - \Delta p = 0, \qquad \frac{|\Delta y|}{|\Delta x|} - p = 0
+$$
+
+Now the equations only see the size of each amount. If $(\Delta x, \Delta y)$ is a solution, so are $(-\Delta x, \Delta y)$, $(\Delta x, -\Delta y)$ and $(-\Delta x, -\Delta y)$, and `fsolve` returns whichever one it reaches first from its initial guess. Take a pool at a price of 100, and a market that moves to 121:
+
+```python
+lp = setup_pool(1000, 100000)
+
+dx, dy = SolveDeltas(lp).calc(121)
+print(f'Change in reserves: {dx:+.2f} ETH, {dy:+.2f} DAI')
+```
+
+<div class="nb-output">{`Change in reserves: +86.78 ETH, +10500.00 DAI`}</div>
+
+Both sizes are right, but ETH has the wrong sign. It should be leaving the pool, not coming in.
+
+There is a second way to fail. From a poor initial guess, `fsolve` can stall before it gets to the answer, and then the sizes are wrong too. In both cases no error is raised.
+
+## The SolveDeltasRobust solution
+
+`SolveDeltasRobust` solves the same two conditions for the logarithms of the amounts:
+
+$$
+U = \ln \Delta x, \qquad V = \ln \Delta y
+$$
+
+This fixes both problems:
+
+* **The sign can't get lost.** $\Delta x = e^U$ and $\Delta y = e^V$ are positive for every $U$ and $V$, so the absolute values are gone and there is only one solution. The direction of the trade comes from the sign of $\Delta p$ alone.
+* **The second condition becomes a straight line.** The division $\Delta y / \Delta x = p$ turns into $V - U = \ln p$.
+
+### The initial guess
+
+The solver also needs a good place to start, and here the math gives us the best one there is. Substitute $\Delta y = p \Delta x$ and $\Delta p = p - y/x$ into the first condition, for a price that goes up:
+
+$$
+\frac{\Delta x (p x + y)}{x (x - \Delta x)} = \frac{p x - y}{x}
+$$
+
+Multiply out, and collect the $\Delta x$ terms:
+
+$$
+\Delta x (p x + y) + \Delta x (p x - y) = x (p x - y)
+$$
+
+The $y$ terms on the left cancel, which leaves
+
+$$
+\Delta x = \frac{p x - y}{2p}, \qquad \Delta y = p \Delta x
+$$
+
+For a price that goes down, the same steps give $\Delta x = (y - p x) / 2p$. So for both directions:
+
+$$
+\Delta x = \frac{|p x - y|}{2p}, \qquad \Delta y = p \Delta x
+$$
+
+This is the exact solution, so `fsolve` starts at the answer and only has to confirm it.
+
+```python
+dx, dy = SolveDeltasRobust(lp).calc(121)
+print(f'Change in reserves: {dx:+.2f} ETH, {dy:+.2f} DAI')
+```
+
+<div class="nb-output">{`Change in reserves: -86.78 ETH, +10500.00 DAI`}</div>
+
+### Comparing the two solvers
+
+Here we run both solvers, with their default settings, on 1,000 random V2 pools. Prices run from 0.0001 to 100,000, each pool holds 10 to 100,000 of the first token, and the market moves to anywhere from half to double the price.
+
+```python
+def check(solver, lp, x, y, p):
+    dx, dy = solver(lp).calc(p)
+    true_dx = (y/p - x)/2
+    true_dy = -p*true_dx
+    if np.allclose([dx, dy], [true_dx, true_dy], rtol=1e-3, atol=0):
+        return 'right'
+    if np.allclose(np.abs([dx, dy]), np.abs([true_dx, true_dy]), rtol=1e-3, atol=0):
+        return 'wrong sign'
+    return 'wrong size'
+
+rng = np.random.default_rng(42)
+results = {SolveDeltas: [], SolveDeltasRobust: []}
+
+for k in range(1000):
+    price = 10**rng.uniform(-4, 5)
+    x_amt = 10**rng.uniform(1, 5)
+    p = price * 2**rng.uniform(-1, 1)
+    y_amt = price * x_amt
+    lp = setup_pool(x_amt, y_amt)
+    for solver in results:
+        results[solver].append(check(solver, lp, x_amt, y_amt, p))
+
+for solver, res in results.items():
+    counts = {r: res.count(r) for r in ['right', 'wrong sign', 'wrong size']}
+    print(f'{solver.__name__}: {counts}')
+```
+
+<div class="nb-output">{`SolveDeltas: {'right': 715, 'wrong sign': 156, 'wrong size': 129}
+SolveDeltasRobust: {'right': 1000, 'wrong sign': 0, 'wrong size': 0}`}</div>
+
+The original solver depends on its initial guess. Passing the current price as `x0` fixes nearly all of these cases, but larger moves still fail now and then. `SolveDeltasRobust` takes the same arguments, needs no guess, and is what `CorrectReserves` and `SimpleLPSimulation` have used since UniswapPy 1.7.17. `SolveDeltas` is still in the package for reference.
+
+## Worked example
+
+We have a pool with 1,000 ETH and 100,000 DAI, so ETH is at 100, and the market moves to 121:
+
+$$
+\Delta x = \frac{121 \times 1000 - 100000}{2 \times 121} = 86.78 \text{ ETH}, \qquad \Delta y = 121 \times 86.78 = 10500 \text{ DAI}
+$$
+
+Check the price: $(100000 + 10500) / (1000 - 86.78) = 121$.
+
+There is another way to get there, which is how it works on-chain: an arbitrageur trades along the curve $xy = k$ until the pool reaches 121, as analyzed in [Angeris et al. (2019)](https://arxiv.org/abs/1911.03380). Ignoring fees, the two compare as follows:
+
+| | At the market price | Along the curve |
+|---|---|---|
+| ETH leaving the pool | 86.78 | 90.91 |
+| DAI coming in | 10,500 | 10,000 |
+| Average price of the trade | 121 | 110 |
+| Pool's final price | 121 | 121 |
+| Pool's value at 121, in DAI | 221,000 | 220,000 |
+
+The gap of 1,000 DAI is the arbitrageur's profit from buying at an average of 110 and selling at 121. When the whole trade happens at 121, that profit stays in the pool.
+
+It doesn't go to the liquidity providers, though. UniswapPy applies the trade as a `SwapDeposit` followed by a `WithdrawSwap`, each of which includes a normal swap along the curve, so the account that does the rebalancing ends up with the gain, as LP tokens. On a V2 pool, what an ordinary LP's share is worth comes out about the same either way.
+
+## How to use it
+
+`CorrectReserves` runs the solver and applies the result to the pool in one step:
+
+```python
+lp = setup_pool(1000, 100000)
+eth = lp.factory.token_from_exchange[lp.name][lp.token0]
+
+arb = CorrectReserves(lp)
+arb.apply(121)
+
+lp.summary()
+print(f'Price: {lp.get_price(eth):.4f}')
+```
+
+<div class="nb-output">{`Exchange ETH-DAI (LP)
+Reserves: ETH = 913.2231404958678, DAI = 110500.00000000001
+Liquidity: 10044.050142350661 
+
+Price: 121.0000`}</div>
+
+In a simulation, call `apply` with the market price at every step.
+
+### Uniswap V3
+
+On V3 the same math runs on the pool's virtual reserves, and `apply` also takes the lower and upper tick of the position it trades through. The solver only sees the liquidity that is active at the current price. If one large move leaves a narrow range, the liquidity changes along the way, and the pool can land far from the target **without an error**. Moving in small steps avoids this.
+
+Here is a pool at 100, with one full-range position and one from about 90 to 110:
+
+```python
+def setup_v3_pool():
+    eth = ERC20("ETH", "0x09")
+    dai = ERC20("DAI", "0x111")
+    fee = UniV3Utils.FeeAmount.MEDIUM
+    tick_spacing = UniV3Utils.TICK_SPACINGS[fee]
+    exchg_data = UniswapExchangeData(tkn0 = eth, tkn1 = dai, symbol="LP", address="0x011",
+                                     version = 'V3', tick_spacing = tick_spacing, fee = fee)
+    lp = UniswapFactory("ETH pool factory", "0x2").deploy(exchg_data)
+
+    lwr_tick = UniV3Utils.getMinTick(tick_spacing)
+    upr_tick = UniV3Utils.getMaxTick(tick_spacing)
+    Join().apply(lp, 'user', 1000, 100000, lwr_tick, upr_tick)
+    AddLiquidity().apply(lp, eth, 'user', 1000, 45000, 47040)    # about 90 to 110
+    return lp, eth, lwr_tick, upr_tick
+
+# One large move
+lp, eth, lwr_tick, upr_tick = setup_v3_pool()
+CorrectReserves(lp).apply(112, lwr_tick, upr_tick)
+print(f'One move:  {lp.get_price(eth):.2f}')
+
+# The same move in 30 steps
+lp, eth, lwr_tick, upr_tick = setup_v3_pool()
+arb = CorrectReserves(lp)
+for p in np.linspace(100, 112, 31)[1:]:
+    arb.apply(p, lwr_tick, upr_tick)
+print(f'30 steps:  {lp.get_price(eth):.2f}')
+```
+
+<div class="nb-output">{`One move:  150.47
+30 steps:  112.00`}</div>
+
+So on V3, compare `lp.get_price` with your target after a large move.
+
+## See also
+
+- [Basic Uniswap Simulation](/tutorials/uniswapv2/uniswap-simulation/) — `SimpleLPSimulation` along simulated price paths
+- [Imp Loss V2](/tutorials/uniswapv2/imp-loss-v2/) — `CorrectReserves` in a V2 simulation
+- [Order Book](/tutorials/uniswapv3/order-book/) — `CorrectReserves` in a V3 simulation
+- [Uniswap V2 Math](/math/univ2-math/) — swaps, deposits and withdrawals
