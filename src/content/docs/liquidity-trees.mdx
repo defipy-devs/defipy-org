@@ -25,7 +25,16 @@ This puts more capital where the trading happens, but it doesn't empty the rest 
 
 *Stagnant liquidity is everything outside the active band.*
 
+The problem has since been measured. A [Dune study](https://dune.com/research?piece=capital-efficiency-in-concentrated-liquidity), commissioned by 1inch, followed hundreds of the busiest concentrated liquidity pools through the first half of 2026 ([reference](#reference)). It found that about **85% of the capital was underused**:
+
+- about 29% was fully out of range, so it earned no fees
+- about 57% was in range, but at prices that the week's trading never reached
+
+Only about 14% was actively used.
+
 V3 reshapes the liquidity inside a single pool. Liquidity trees ask a different question: can the same capital also work somewhere else? A tree leaves the deposit in its pool, turns a claim on it into a token, and lets that token trade in a second pool. The aim is better capital efficiency from a **network of pools**, rather than from one pool on its own.
+
+Liquidity trees put this question forward at ETHDenver 2024. Two years later, the Dune study got to it as well: one of the three remedies it suggests is to put idle capital to work while it waits. Its route is lending markets, while a tree's route is a second pool.
 
 ## How it works
 
@@ -98,3 +107,7 @@ The two yields don't simply add up either. The child holds half of its value in 
 - [Indexing Problem](/tutorials/uniswapv2/indexing-problem/): what LP tokens are worth in one token
 - [Book](/ecosystem/book/): chapter 7 of the second edition has the math and a full simulation
 - [Companion notebooks](https://github.com/defipy-devs/defipy-book): the chapter 7 simulation, ready to run
+
+## Reference
+
+Dune, [*Capital Efficiency in Concentrated Liquidity*](https://dune.com/research?piece=capital-efficiency-in-concentrated-liquidity), July 2026. Commissioned by 1inch, which builds trading tools. The shares are weighted by capital, averaged over weekly snapshots from January to June 2026, and cover Uniswap V3, PancakeSwap V3 and Aerodrome Slipstream.
