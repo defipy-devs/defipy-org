@@ -7,15 +7,35 @@ A **liquidity tree** puts one deposit to work in two pools. LP tokens of a *pare
 
 Ian Moore introduced liquidity trees at ETHDenver 2024. You can [watch the talk](https://www.youtube.com/watch?v=irUM-aB9UFk).
 
-## Why
+## The stagnant liquidity problem
 
-Most of the money in a constant product pool sits idle. When the price rises by 5%, trading takes only about 2.4% of one reserve. The rest waits for prices that the market may never reach. A tree lets a claim on that capital trade in a second market.
+Liquidity trees start from one problem: most of the money in a constant product pool is not working.
+
+Take a Uniswap V2 pool with \$50,000 in each token. When the price rises by 5%, trading takes only about \$1,200 out of one side, or 2.4% of it. The rest waits for prices that the market may never reach. Fees are still shared over all of the capital, so each dollar earns less. This is poor **capital efficiency**, and the idle part is often called *lazy liquidity*.
+
+Uniswap V3 attacked this in 2021 with **concentrated liquidity**. Instead of spreading capital evenly over every price, providers choose a price range, often one near the market price.
+
+<img src="/images/concentrated_liquidity.png" alt="Two charts of liquidity by price. Uniswap V1 and V2 is flat, with a small active band between pa and pb and lazy liquidity on both sides. Uniswap V3 is a bell shape that peaks at the active band." width="700"/>
+
+*Liquidity by price in Uniswap V2 (left) and V3 (right). Trading uses the green band, between prices pa and pb.*
+
+This puts more capital where the trading happens, but it doesn't empty the rest of the curve. Whatever sits outside the active band still waits, and in V3 it earns no fees while it does. This is **stagnant liquidity**.
+
+<img src="/images/stagnant_liquidity.png" alt="The Uniswap V3 liquidity distribution, with the bars outside the active band between pa and pb labeled as stagnant liquidity." width="520"/>
+
+*Stagnant liquidity is everything outside the active band.*
+
+V3 reshapes the liquidity inside a single pool. Liquidity trees ask a different question: can the same capital also work somewhere else? A tree leaves the deposit in its pool, turns a claim on it into a token, and lets that token trade in a second pool. The aim is better capital efficiency from a **network of pools**, rather than from one pool on its own.
 
 ## How it works
 
 1. **Start with a parent pool**, such as USDC/DAI, with $x \cdot y = L^2$. A deposit gives you LP tokens.
 2. **Index the LP tokens.** An index token, here `iUSDC`, is a claim on parent LP tokens, valued in USDC. Its worth in USDC changes as the parent pool does.
 3. **Pair the index token in a child pool**, here USDC/`iUSDC`. Your LP tokens there earn the child's fees, while the index tokens behind them keep earning in the parent.
+
+<img src="/images/simple_tree_geometric.png" alt="The parent pool's price curve in green on the x and y axes, and the child pool's curve in red on the x and ix axes." width="560"/>
+
+*A simple tree. The parent (green) trades x against y. Indexing x adds a third axis, ix, and the child (red) trades x against ix. Here x is USDC, y is DAI and ix is `iUSDC`.*
 
 One parent and one child make a *simple tree*. More children can be added, such as `iUSDC` against DAI, or `iUSDC` against `iDAI`.
 
@@ -63,7 +83,13 @@ print(f"{quote.get_amount_from_lp(parent, usdc, index):.2f} USDC")
 
 ## Does it pay?
 
-Not by itself. The 100 USDC starts at 99.40, because entering costs the fees of two pools. The tree has to earn that back.
+The child pool gives the same deposit a second source of fees.
+
+<img src="/images/tree_efficiency.png" alt="A Uniswap V2 pool grows by its trading gains, in blue. A simple tree grows by the parent's gains, in blue, and the child's gains, in purple." width="560"/>
+
+*With one pool, trading adds the blue gains. With a tree, the child pool adds the purple gains as well.*
+
+That extra is not free, and a tree doesn't pay by itself. The 100 USDC starts at 99.40, because entering costs the fees of two pools. The tree has to earn that back.
 
 The two yields don't simply add up either. The child holds half of its value in index tokens, and only that half keeps earning in the parent. So the tree beats the parent when the fee return in the child is more than about half of the return in the parent. That depends on how much the child pool trades. Gas and smart contract risk come on top.
 
