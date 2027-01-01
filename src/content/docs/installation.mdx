@@ -69,9 +69,17 @@ pip install 'defipy[agentic]'
 
 This composes `[chain]` and `[mcp]` in one step: `web3scout` and `web3.py` for `LiveProvider` chain reads, plus the `mcp` Python SDK for serving DeFiPy's primitives as tools to Claude Desktop, Claude Code, or any MCP-compatible client. Equivalent to `pip install defipy[chain,mcp]` but spelled with intent. The same `web3 < 7.0` pin from the `[chain]` extra applies.
 
-**Book install (examples from the first edition)**
+**Book install**
 
-The chain examples and agents in the first edition of the [DeFiPy book](/ecosystem/book/), *DeFiPy: Python SDK for On-Chain Analytics*, use `web3scout`. To run them, install the `[book]` extra:
+The second edition of the [DeFiPy book](/ecosystem/book/), *DeFiPy v2: Python SDK for Agentic DeFi*, comes with [companion notebooks](https://github.com/defipy-devs/defipy-book). Install the exact package versions that the book was run with from that repository:
+
+``` console
+git clone https://github.com/defipy-devs/defipy-book
+cd defipy-book
+pip install -r requirements.txt
+```
+
+The chain examples and agents in the first edition, *DeFiPy: Python SDK for On-Chain Analytics*, use `web3scout`. To run them, install the `[book]` extra:
 
 ``` console
 pip install 'defipy[book]'
