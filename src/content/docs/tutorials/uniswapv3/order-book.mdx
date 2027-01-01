@@ -29,14 +29,31 @@ title: "Order Book"
                 * `p`: buy/sell probability associated (buy = 1, sell = -1, optional) (`int`).
 
 * **Class**: 📘 ``defipy.analytics.simulate.CorrectReserves`` 
-    * **Purpose**: Applies ``SolveDeltas`` to Correct x/y reserve amounts so that price reflects desired input price; 
+    * **Purpose**: Applies ``SolveDeltasRobust`` to Correct x/y reserve amounts so that price reflects desired input price; 
         in the marjority of cases, the input price would be the most recent outside market price .
     * **Methods**:
-        * ``delta(price: float, lwr_tick: int = None, upr_tick: int = None)``  
+        * ``apply(p: float, lwr_tick: int = None, upr_tick: int = None)``  
             * **Parameters**:
-                * `price`: token price (`int`).
+                * `p`: token price (`float`).
                 * `lwr_tick`: Lower tick of the position. (optional) (`int`).
                 * `upr_tick`: Upper tick of the position. (optional) (`int`).
+
+* **Class**: 📘 ``defipy.analytics.simulate.SolveDeltasRobust`` 
+    * **Purpose**: Solves for the change in x/y reserves that brings a pool to a given price, for both V2 and V3 pools; 
+        used by ``CorrectReserves`` and ``SimpleLPSimulation`` (UniswapPy 1.7.17 and later). On V3 the amounts hold for 
+        moves within the active tick range.
+    * **Methods**:
+        * ``calc(p: float, x0: float = None, fac: float = None)``  
+            * **Parameters**:
+                * `p`: target price of the first token, above 0 (`float`).
+                * `x0`: accepted so that it can stand in for ``SolveDeltas``, and ignored (optional) (`float`).
+                * `fac`: ``factor`` setting of ``scipy.optimize.fsolve`` (optional) (`float`).
+            * **Returns**: the signed changes `(dx, dy)` in the two reserves. When the price goes up, `dx` is negative and 
+                `dy` is positive; when it goes down, the other way around.
+
+* **Class**: 📘 ``defipy.analytics.simulate.SolveDeltas`` 
+    * **Purpose**: The original solver, with the same method and arguments, kept for reference. At some prices it 
+        returns the right amounts with the wrong sign, so use ``SolveDeltasRobust`` instead.
 
 ```python
 from defipy import *
